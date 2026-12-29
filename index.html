@@ -53,9 +53,18 @@ p.note{color:var(--sub); font-size:.88rem; line-height:1.6; margin:8px 0}
 .banner a{color:inherit; font-weight:800}
 .banner[hidden]{display:none}
 /* ---- shooting guide ---- */
-.viewport{position:relative; width:100%; aspect-ratio:4/3; max-height:58vh; margin:0 auto;
+/* 撮影枠は縦撮り（3:4）と横撮り（4:3）の両対応。端末の向きに自動で合わせ、
+   縦撮り／横撮りボタンで固定もできる。高さ上限を超えないよう幅も連動させる */
+.viewport{position:relative; width:min(100%,calc(62vh * 4 / 3)); aspect-ratio:4/3; margin:0 auto;
   background:var(--stage); border-radius:14px; overflow:hidden; touch-action:none}
+.viewport.portrait{width:min(100%,calc(62vh * 3 / 4)); aspect-ratio:3/4}
 .viewport video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none}
+.viewport.selfie video{transform:scaleX(-1)}
+@media (orientation:landscape) and (max-height:560px){
+  .viewport{width:min(100%,calc(74vh * 4 / 3))}
+  .viewport.portrait{width:min(100%,calc(74vh * 3 / 4))}
+  .panel{padding:10px}
+}
 .viewport.live video{display:block}
 .guide{position:absolute; inset:0; pointer-events:none}
 .guide .thirds{position:absolute; inset:0;
@@ -227,6 +236,12 @@ dialog figcaption b{color:var(--ink)}
         <span>上下 <b id="levelPitch">--°</b></span>
       </div>
     </div>
+    <div class="chips" id="camChips" role="group" aria-label="撮影の向きとカメラ">
+      <button class="chip on" id="orientAuto" type="button">向き自動</button>
+      <button class="chip" id="orientPortrait" type="button">縦撮り</button>
+      <button class="chip" id="orientLandscape" type="button">横撮り</button>
+      <button class="chip" id="selfieBtn" type="button" aria-pressed="false">自撮り（インカメラ）</button>
+    </div>
     <div class="chips" id="angleChips" role="group" aria-label="アングル"></div>
     <div class="btnrow">
       <button class="primary" id="cameraBtn" type="button">カメラを起動</button>
@@ -363,6 +378,8 @@ dialog figcaption b{color:var(--ink)}
     <li><b>大きく写す：</b>黄色い外形枠の8割くらいまでクルマを入れるのが目安です。ただし端が切れないよう、周りに少し余白を残してください。</li>
     <li><b>水平に保つ：</b>写真枠の下の水準器は左右と上下の両方の傾きを表示します。泡が中央の丸に入って緑になれば、左右・上下とも水平です。水準器そのものをタップするとON/OFFが切り替わります（「タップでセンサーON」と出ている時は、タップで許可してONになります）。三分割線の横線と地面が平行かも目安になります。</li>
     <li><b>アングル見本の合わせ方：</b>下のボタンで撮りたい向きを選び、自分の立つ位置を前後左右に動かして、クルマの輪郭を黄色い外形枠に、窓・ライト・プレートを白い細線の近くに寄せます。ぴったり合わなくても大丈夫です。だいたい重なれば十分です。</li>
+    <li><b>縦撮り・横撮り：</b>撮影枠は「向き自動」で端末の向きに合います。「縦撮り」「横撮り」ボタンで固定もできます。保存される写真も選んだ向き（縦3:4／横4:3）になります。</li>
+    <li><b>自撮り：</b>「自撮り（インカメラ）」をONにするとインカメラに切り替わり、クルマと一緒に撮れます。保存は見た目通りの鏡像です。</li>
     <li><b>光に注意：</b>強い逆光や、プレートが影に入る位置は避けると、後の検出が当たりやすくなります。</li>
   </ul>
 
@@ -546,7 +563,10 @@ ANGLES.forEach(function(a){
 });
 function drawSilhouette(){
   var a=ANGLES.filter(function(x){return x.id===angle})[0];
-  $("silhouette").innerHTML=a.svg;
+  var sil=$("silhouette");
+  /* 縦撮り枠では見本を縦の座標系に置き、クルマ全体が切れずに収まるようにする */
+  sil.setAttribute("viewBox", isPortrait() ? "0 0 600 800" : "0 0 800 600");
+  sil.innerHTML=a.svg;
   $("guideMsg").textContent=a.tip;
 }
 drawSilhouette();
@@ -641,23 +661,67 @@ if(levelNeedsPermission){
   startLevel();         // 開いたら最初から動いている（デフォルトON）
 }
 
-/* ---------- カメラ ---------- */
+/* ---------- カメラ（縦撮り／横撮り・インカメラ自撮り対応） ---------- */
 var stream=null;
-$("cameraBtn").onclick=function(){
+var orientMode="auto";      /* auto | portrait | landscape */
+var selfie=false;           /* インカメラ */
+function isPortrait(){
+  if(orientMode==="portrait") return true;
+  if(orientMode==="landscape") return false;
+  return window.innerHeight>=window.innerWidth;
+}
+function updateOrientUI(){
+  $("viewport").classList.toggle("portrait",isPortrait());
+  $("viewport").classList.toggle("selfie",selfie);
+  $("orientAuto").classList.toggle("on",orientMode==="auto");
+  $("orientPortrait").classList.toggle("on",orientMode==="portrait");
+  $("orientLandscape").classList.toggle("on",orientMode==="landscape");
+  $("selfieBtn").classList.toggle("on",selfie);
+  $("selfieBtn").setAttribute("aria-pressed",selfie?"true":"false");
+  drawSilhouette();
+}
+function setOrient(mode){
+  orientMode=mode; updateOrientUI();
+  if(stream) startCamera();   /* 向きに合った解像度で取り直す */
+}
+$("orientAuto").onclick=function(){ setOrient("auto"); };
+$("orientPortrait").onclick=function(){ setOrient("portrait"); };
+$("orientLandscape").onclick=function(){ setOrient("landscape"); };
+$("selfieBtn").onclick=function(){
+  selfie=!selfie; updateOrientUI();
+  if(stream) startCamera();
+};
+var resizeTimer=null;
+window.addEventListener("resize",function(){
+  if(orientMode!=="auto") return;
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(updateOrientUI,150);
+});
+function startCamera(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     $("shootNote").textContent="このブラウザではカメラを直接起動できません。「写真を選ぶ」を使ってください。";
     return;
   }
-  navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920}},audio:false})
+  if(stream){ stream.getTracks().forEach(function(t){t.stop()}); stream=null; }
+  var p=isPortrait();
+  var constraints={video:{
+    facingMode:selfie?"user":"environment",
+    width:{ideal:p?1440:1920},
+    height:{ideal:p?1920:1440}
+  },audio:false};
+  navigator.mediaDevices.getUserMedia(constraints)
   .then(function(s){
     stream=s; var v=$("video"); v.srcObject=s; v.play();
     $("viewport").classList.add("live");
     $("cameraBtn").hidden=true; $("shutterBtn").hidden=false;
-    $("guideMsg").textContent="黄色い枠に合わせて、クルマを大きく写してください";
+    $("guideMsg").textContent=selfie
+      ? "自撮り中。クルマと一緒に黄色い枠へ収めてください"
+      : "黄色い枠に合わせて、クルマを大きく写してください";
   }).catch(function(){
     $("shootNote").textContent="カメラを起動できませんでした。許可を確認するか、「写真を選ぶ」を使ってください。LINEの中では立ち上がらないことがあります。";
   });
-};
+}
+$("cameraBtn").onclick=startCamera;
 function stopCamera(){
   if(stream){ stream.getTracks().forEach(function(t){t.stop()}); stream=null; }
   $("viewport").classList.remove("live");
@@ -665,10 +729,19 @@ function stopCamera(){
 }
 $("shutterBtn").onclick=function(){
   var v=$("video"); if(!v.videoWidth) return;
-  var c=document.createElement("canvas"); c.width=v.videoWidth; c.height=v.videoHeight;
-  c.getContext("2d").drawImage(v,0,0);
+  /* 枠の比率（縦3:4／横4:3）で中央を切り取る。センサーの向きが
+     枠と食い違っても、保存写真は選んだ向きで出る */
+  var target=isPortrait()?3/4:4/3;
+  var sw=v.videoWidth, sh=v.videoHeight, sx=0, sy=0;
+  if(sw/sh>target){ var nw=Math.round(sh*target); sx=Math.round((sw-nw)/2); sw=nw; }
+  else{ var nh=Math.round(sw/target); sy=Math.round((sh-nh)/2); sh=nh; }
+  var c=document.createElement("canvas"); c.width=sw; c.height=sh;
+  var ctx=c.getContext("2d");
+  if(selfie){ ctx.translate(sw,0); ctx.scale(-1,1); }  /* 見た目通りの鏡像で保存 */
+  ctx.drawImage(v,sx,sy,sw,sh,0,0,sw,sh);
   stopCamera(); loadSourceCanvas(c);
 };
+updateOrientUI();
 
 /* ---------- 写真読み込み ---------- */
 function onFile(input){
