@@ -76,11 +76,17 @@ p.note{color:var(--sub); font-size:.88rem; line-height:1.6; margin:8px 0}
 .guide svg.sil{position:absolute; inset:0; width:100%; height:100%; transform:translateY(-16px) scale(.96)}
 .guide svg.sil path,.guide svg.sil circle,.guide svg.sil rect,.guide svg.sil ellipse{fill:none; stroke:rgba(247,201,72,.95); stroke-width:3; stroke-linejoin:round; stroke-linecap:round}
 .guide svg.sil .thin{stroke:rgba(255,255,255,.75); stroke-width:2}
-/* 水準器：写真枠の外・すぐ下に表示（デフォルトON）。泡が左右（ロール）と上下（ピッチ）の
-   両方で動き、両方そろうと緑になる。ON/OFFボタンは置かず、水準器そのものをタップで切替。
+/* 撮影コントロール：左に縦／横・自撮りボタン、右の空きに水準器（デフォルトON）。
+   泡が左右（ロール）と上下（ピッチ）の両方で動き、両方そろうと緑になる。
+   ON/OFFボタンは置かず、水準器そのものをタップで切替。
    許可が要る端末では「タップでセンサーON」を小さく出し、タップで許可→ON */
-.level-row{display:flex; align-items:center; gap:8px; margin-top:10px}
-.level{position:relative; flex:1; min-width:0; height:76px; background:var(--stage); cursor:pointer;
+.cam-controls{display:flex; gap:10px; margin-top:10px; align-items:stretch}
+.cam-btns{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:8px}
+.cam-btns .chips{margin:0}
+.cam-btns .orient-row .chip{flex:1 1 0}
+.cam-btns #selfieBtn{align-self:flex-start}
+.level-col{flex:0 0 34%; min-width:118px; display:flex; flex-direction:column; gap:4px}
+.level{position:relative; flex:1; min-width:0; min-height:76px; background:var(--stage); cursor:pointer;
   border:1.5px solid var(--line); border-radius:18px; overflow:hidden;
   background-image:
    linear-gradient(to right,transparent calc(50% - .5px),rgba(255,255,255,.35) 50%,transparent calc(50% + .5px)),
@@ -97,11 +103,11 @@ p.note{color:var(--sub); font-size:.88rem; line-height:1.6; margin:8px 0}
 .level-state{position:absolute; top:6px; right:8px; color:rgba(255,255,255,.75);
   font-size:.66rem; font-weight:800; letter-spacing:.06em; pointer-events:none}
 .level-hint{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-  background:rgba(10,14,20,.82); color:#fff; font-size:.78rem; font-weight:700;
-  padding:6px 12px; border-radius:999px; white-space:nowrap; pointer-events:none}
-.level-deg{flex:0 0 auto; display:flex; flex-direction:column; gap:2px;
-  font-size:.8rem; font-weight:700; color:var(--sub); font-variant-numeric:tabular-nums}
-.level-deg b{color:var(--ink); font-size:.95rem; min-width:52px; display:inline-block; text-align:right}
+  background:rgba(10,14,20,.82); color:#fff; font-size:.68rem; font-weight:700; text-align:center;
+  padding:5px 8px; border-radius:999px; white-space:nowrap; pointer-events:none}
+.level-deg{display:flex; justify-content:space-between; gap:4px;
+  font-size:.72rem; font-weight:700; color:var(--sub); font-variant-numeric:tabular-nums; white-space:nowrap}
+.level-deg b{color:var(--ink); font-size:.8rem}
 .level-deg.ok b{color:var(--ok)}
 .guide-msg{position:absolute; left:0; right:0; bottom:10px; text-align:center; color:#fff;
   font-size:.85rem; font-weight:700; text-shadow:0 1px 6px rgba(0,0,0,.8); padding:0 12px}
@@ -223,23 +229,27 @@ dialog figcaption b{color:var(--ink)}
         <div class="guide-msg" id="guideMsg">黄色い枠にクルマを合わせると、プレート検出が当たりやすくなります</div>
       </div>
     </div>
-    <div class="level-row" id="levelRow">
-      <div class="level" id="level" role="button" tabindex="0" aria-pressed="false"
-           aria-label="水準器（左右と上下の傾き）。タップでON・OFF切替">
-        <div class="level-target"></div>
-        <div class="bubble" id="levelBubble"></div>
-        <div class="level-state" id="levelState">OFF</div>
-        <div class="level-hint" id="levelHint" hidden>タップでセンサーON</div>
+    <div class="cam-controls">
+      <div class="cam-btns" id="camChips" role="group" aria-label="撮影の向きとカメラ">
+        <div class="chips orient-row">
+          <button class="chip on" id="orientLandscape" type="button">横撮り</button>
+          <button class="chip" id="orientPortrait" type="button">縦撮り</button>
+        </div>
+        <button class="chip" id="selfieBtn" type="button" aria-pressed="false">自撮り（インカメラ）</button>
       </div>
-      <div class="level-deg" id="levelDeg">
-        <span>左右 <b id="levelRoll">--°</b></span>
-        <span>上下 <b id="levelPitch">--°</b></span>
+      <div class="level-col">
+        <div class="level" id="level" role="button" tabindex="0" aria-pressed="false"
+             aria-label="水準器（左右と上下の傾き）。タップでON・OFF切替">
+          <div class="level-target"></div>
+          <div class="bubble" id="levelBubble"></div>
+          <div class="level-state" id="levelState">OFF</div>
+          <div class="level-hint" id="levelHint" hidden>タップでセンサーON</div>
+        </div>
+        <div class="level-deg" id="levelDeg">
+          <span>左右 <b id="levelRoll">--°</b></span>
+          <span>上下 <b id="levelPitch">--°</b></span>
+        </div>
       </div>
-    </div>
-    <div class="chips" id="camChips" role="group" aria-label="撮影の向きとカメラ">
-      <button class="chip on" id="orientPortrait" type="button">縦撮り</button>
-      <button class="chip" id="orientLandscape" type="button">横撮り</button>
-      <button class="chip" id="selfieBtn" type="button" aria-pressed="false">自撮り（インカメラ）</button>
     </div>
     <div class="chips" id="angleChips" role="group" aria-label="アングル"></div>
     <div class="btnrow">
@@ -375,7 +385,7 @@ dialog figcaption b{color:var(--ink)}
 
   <ul>
     <li><b>大きく写す：</b>黄色い外形枠の8割くらいまでクルマを入れるのが目安です。ただし端が切れないよう、周りに少し余白を残してください。</li>
-    <li><b>水平に保つ：</b>写真枠の下の水準器は左右と上下の両方の傾きを表示します。泡が中央の丸に入って緑になれば、左右・上下とも水平です。水準器そのものをタップするとON/OFFが切り替わります（「タップでセンサーON」と出ている時は、タップで許可してONになります）。三分割線の横線と地面が平行かも目安になります。</li>
+    <li><b>水平に保つ：</b>撮影ボタンの右の水準器は左右と上下の両方の傾きを表示します。泡が中央の丸に入って緑になれば、左右・上下とも水平です。水準器そのものをタップするとON/OFFが切り替わります（「タップでセンサーON」と出ている時は、タップで許可してONになります）。三分割線の横線と地面が平行かも目安になります。</li>
     <li><b>アングル見本の合わせ方：</b>下のボタンで撮りたい向きを選び、自分の立つ位置を前後左右に動かして、クルマの輪郭を黄色い外形枠に、窓・ライト・プレートを白い細線の近くに寄せます。ぴったり合わなくても大丈夫です。だいたい重なれば十分です。</li>
     <li><b>縦撮り・横撮り：</b>「縦撮り」「横撮り」ボタンで選びます。保存される写真も選んだ向き（縦3:4／横4:3）になります。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図で、アングル見本も縦用と横用で別になっています。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。真横の全身は縦に不向きなので、縦の見本には入れていません。</li>
     <li><b>自撮り：</b>「自撮り（インカメラ）」をONにするとインカメラに切り替わり、クルマと一緒に撮れます。保存は見た目通りの鏡像です。</li>
@@ -592,7 +602,7 @@ function drawSilhouette(){
 buildAngleChips();
 drawSilhouette();
 
-/* ---------- 水準器（写真枠の下・デフォルトON・水準器そのものをタップで切替） ----------
+/* ---------- 水準器（撮影ボタンの右・デフォルトON・水準器そのものをタップで切替） ----------
    左右（ロール）と上下（ピッチ）の両方を表示する。
    beta/gammaをそのまま使うと、スマホを立てた姿勢ではgammaが±90に張り付いて
    左右の傾きが取れない（ジンバルロック）。そこでbeta/gammaから重力の向き
@@ -684,7 +694,7 @@ if(levelNeedsPermission){
 
 /* ---------- カメラ（縦撮り／横撮り・インカメラ自撮り対応） ---------- */
 var stream=null;
-var orientMode="portrait";  /* portrait | landscape（自動はなし。ボタンで選ぶ） */
+var orientMode="landscape"; /* landscape | portrait（自動はなし。初期値は横撮り） */
 var selfie=false;           /* インカメラ */
 function isPortrait(){ return orientMode!=="landscape"; }
 function updateOrientUI(){
