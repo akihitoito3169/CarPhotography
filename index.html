@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- アイコン: クルマ正面＋カメラのファインダー枠（四隅ブラケット）。
+     ホーム画面追加（apple-touch-icon / manifest）と GitHub 公開時の PWA アイコン 192/512 に共用 -->
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-title" content="クルマ撮影">
+<meta name="theme-color" content="#10151d">
+<title>クルマ撮影アプリ</title>
+<style>
+:root{
+  --bg:#eef0f3; --panel:#ffffff; --ink:#161a20; --sub:#5b6470; --line:#d8dde4;
+  --accent:#b77900; --accent-bg:#f7c948; --accent-ink:#241a00;
+  --stage:#20262e; --ok:#137a3f; --warn:#a3540a; --danger:#b3261e;
+  --chip:#e6eaef; --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#101318; --panel:#1a1f26; --ink:#eef1f5; --sub:#9aa5b1; --line:#2c333d;
+    --accent:#f7c948; --accent-bg:#f7c948; --accent-ink:#241a00; --stage:#05070a;
+    --ok:#4cc38a; --warn:#f0a35e; --danger:#ff8a80; --chip:#262d37; }
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,label.btn{min-height:48px; font:inherit; font-weight:700; border:0; border-radius:14px;
+  padding:12px 18px; background:var(--chip); color:var(--ink); cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center;}
+button:active,label.btn:active{transform:scale(.98)}
+button.primary,label.btn.primary{background:var(--accent-bg); color:var(--accent-ink)}
+button:disabled{opacity:.45}
+button.small{min-height:40px; padding:8px 14px; font-size:.9rem; border-radius:11px}
+.wrap{max-width:880px; margin:0 auto; padding:14px 14px 28px}
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
+.steps{display:flex; gap:6px; flex:1}
+.step{flex:1; text-align:center; font-size:.82rem; font-weight:700; color:var(--sub);
+  padding:8px 2px; border-radius:10px; background:var(--panel); border:1px solid var(--line)}
+.step.on{color:var(--accent-ink); background:var(--accent-bg); border-color:transparent}
+.step.done{color:var(--ok)}
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px}
+.panel[hidden]{display:none}
+h2{font-size:1.05rem; margin:2px 0 10px}
+p.note{color:var(--sub); font-size:.88rem; line-height:1.6; margin:8px 0}
+.banner{border:1px solid var(--warn); color:var(--warn); border-radius:14px; padding:12px 14px;
+  margin-bottom:12px; font-size:.9rem; line-height:1.6; background:var(--panel)}
+.banner a{color:inherit; font-weight:800}
+.banner[hidden]{display:none}
+/* ---- shooting guide ---- */
+.viewport{position:relative; width:100%; aspect-ratio:4/3; max-height:58vh; margin:0 auto;
+  background:var(--stage); border-radius:14px; overflow:hidden; touch-action:none}
+.viewport video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none}
+.viewport.live video{display:block}
+.guide{position:absolute; inset:0; pointer-events:none}
+.guide .thirds{position:absolute; inset:0;
+  background:
+   linear-gradient(to right,transparent calc(33.33% - .5px),rgba(255,255,255,.35) 33.33%,transparent calc(33.33% + .5px)),
+   linear-gradient(to right,transparent calc(66.66% - .5px),rgba(255,255,255,.35) 66.66%,transparent calc(66.66% + .5px)),
+   linear-gradient(to bottom,transparent calc(33.33% - .5px),rgba(255,255,255,.35) 33.33%,transparent calc(33.33% + .5px)),
+   linear-gradient(to bottom,transparent calc(66.66% - .5px),rgba(255,255,255,.35) 66.66%,transparent calc(66.66% + .5px));}
+.guide svg.sil{position:absolute; inset:0; width:100%; height:100%; transform:translateY(-16px) scale(.96)}
+.guide svg.sil path,.guide svg.sil circle,.guide svg.sil rect,.guide svg.sil ellipse{fill:none; stroke:rgba(247,201,72,.95); stroke-width:3; stroke-linejoin:round; stroke-linecap:round}
+.guide svg.sil .thin{stroke:rgba(255,255,255,.75); stroke-width:2}
+/* 水準器：写真枠の外・すぐ下に表示（デフォルトON）。泡が左右（ロール）と上下（ピッチ）の
+   両方で動き、両方そろうと緑になる。ON/OFFボタンは置かず、水準器そのものをタップで切替。
+   許可が要る端末では「タップでセンサーON」を小さく出し、タップで許可→ON */
+.level-row{display:flex; align-items:center; gap:8px; margin-top:10px}
+.level{position:relative; flex:1; min-width:0; height:76px; background:var(--stage); cursor:pointer;
+  border:1.5px solid var(--line); border-radius:18px; overflow:hidden;
+  background-image:
+   linear-gradient(to right,transparent calc(50% - .5px),rgba(255,255,255,.35) 50%,transparent calc(50% + .5px)),
+   linear-gradient(to bottom,transparent calc(50% - .5px),rgba(255,255,255,.35) 50%,transparent calc(50% + .5px))}
+.level-target{position:absolute; left:50%; top:50%; width:38px; height:38px;
+  border:2px solid rgba(255,255,255,.85); border-radius:50%; transform:translate(-50%,-50%)}
+.level .bubble{position:absolute; left:50%; top:50%; width:28px; height:28px;
+  border-radius:50%; background:#f7c948; transform:translate(-50%,-50%);
+  box-shadow:inset 0 -5px 9px rgba(0,0,0,.18), inset 0 5px 7px rgba(255,255,255,.45)}
+.level.ok{border-color:#4cc38a}
+.level.ok .bubble{background:#4cc38a}
+.level.off .bubble{opacity:.3}
+.level.off .level-target{opacity:.45}
+.level-state{position:absolute; top:6px; right:8px; color:rgba(255,255,255,.75);
+  font-size:.66rem; font-weight:800; letter-spacing:.06em; pointer-events:none}
+.level-hint{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  background:rgba(10,14,20,.82); color:#fff; font-size:.78rem; font-weight:700;
+  padding:6px 12px; border-radius:999px; white-space:nowrap; pointer-events:none}
+.level-deg{flex:0 0 auto; display:flex; flex-direction:column; gap:2px;
+  font-size:.8rem; font-weight:700; color:var(--sub); font-variant-numeric:tabular-nums}
+.level-deg b{color:var(--ink); font-size:.95rem; min-width:52px; display:inline-block; text-align:right}
+.level-deg.ok b{color:var(--ok)}
+.guide-msg{position:absolute; left:0; right:0; bottom:10px; text-align:center; color:#fff;
+  font-size:.85rem; font-weight:700; text-shadow:0 1px 6px rgba(0,0,0,.8); padding:0 12px}
+.guide-tag{position:absolute; top:10px; z-index:2; color:#fff; background:rgba(10,14,20,.68);
+  font-size:.72rem; font-weight:700; line-height:1.35; padding:5px 9px; border-radius:999px;
+  pointer-events:none; white-space:nowrap}
+.guide-tag.left{left:10px}.guide-tag.right{right:10px}
+.guide-tag .y{color:#f7c948}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0}
+.chip{min-height:44px; padding:9px 15px; border-radius:999px; background:var(--chip); font-size:.92rem}
+.chip.on{background:var(--accent-bg); color:var(--accent-ink)}
+/* アングル5ボタンは2段に分けず1列に。スマホ幅では文字を縮めて収める（折り返し・横スクロールなし） */
+#angleChips{flex-wrap:nowrap; gap:5px}
+#angleChips .chip{flex:1 1 0; min-width:0; padding:9px 2px; white-space:nowrap;
+  font-size:min(.92rem,3.3vw); letter-spacing:-.02em}
+.btnrow{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
+.btnrow>*{flex:1 1 150px}
+input[type=file]{position:absolute; width:1px; height:1px; opacity:0; overflow:hidden}
+/* ---- editor ---- */
+.stage{position:relative; margin:0 auto; background:var(--stage); border-radius:14px; overflow:hidden; touch-action:none; user-select:none}
+.stage canvas.photo{position:absolute; inset:0; width:100%; height:100%}
+.stage svg.overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+.handle{position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%;
+  background:rgba(247,201,72,.25); border:2.5px solid #f7c948; touch-action:none; cursor:grab; z-index:5}
+.handle::after{content:""; position:absolute; left:50%; top:50%; width:10px; height:10px;
+  margin:-5px; border-radius:50%; background:#f7c948}
+.handle.dim{border-color:rgba(255,255,255,.8); background:rgba(255,255,255,.15)}
+.handle.dim::after{background:#fff}
+.status{border-radius:12px; padding:11px 13px; font-size:.92rem; line-height:1.6; margin:12px 0 0;
+  background:var(--chip)}
+.status b.ok{color:var(--ok)} .status b.warn{color:var(--warn)}
+.loupe{position:fixed; width:132px; height:132px; border-radius:50%; border:3px solid #f7c948;
+  overflow:hidden; z-index:50; pointer-events:none; display:none; background:#000;
+  box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.loupe canvas{width:100%; height:100%}
+.loupe::before,.loupe::after{content:""; position:absolute; background:rgba(247,201,72,.9); z-index:2}
+.loupe::before{left:50%; top:18%; bottom:18%; width:2px; margin-left:-1px}
+.loupe::after{top:50%; left:18%; right:18%; height:2px; margin-top:-1px}
+/* ---- mask panel ---- */
+.preview{width:100%; border-radius:14px; background:var(--stage); display:block}
+.preview.pick{cursor:crosshair; outline:3px solid var(--accent-bg)}
+.controls{display:grid; gap:12px; margin-top:14px}
+.ctrl{display:flex; align-items:center; gap:12px; font-size:.92rem; font-weight:700}
+.ctrl label{flex:0 0 118px}
+.ctrl input[type=range]{flex:1; min-height:40px; accent-color:var(--accent)}
+.ctrl .val{flex:0 0 52px; text-align:right; color:var(--sub); font-variant-numeric:tabular-nums}
+.swatch{width:44px; height:44px; border-radius:12px; border:2px solid var(--line); padding:0; overflow:hidden; background:none}
+.swatch input{width:200%; height:200%; margin:-50%; border:0; padding:0; cursor:pointer}
+dialog{border:1px solid var(--line); border-radius:18px; background:var(--panel); color:var(--ink);
+  max-width:min(560px,92vw); max-height:88vh; overflow:auto; padding:20px; line-height:1.75; font-size:.94rem}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2:focus{outline:none}
+dialog h3{margin:18px 0 4px; font-size:1rem}
+dialog h3 .no{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px;
+  border-radius:50%; background:var(--accent-bg); color:var(--accent-ink); font-size:.85rem; margin-right:7px; vertical-align:-5px}
+dialog ul{margin:4px 0; padding-left:1.2em}
+dialog figure{margin:10px 0}
+dialog figcaption{font-size:.86rem; line-height:1.6; color:var(--sub); margin-top:6px}
+dialog figcaption b{color:var(--ink)}
+.exgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.exgrid figure{margin:0}
+.exsvg{display:block; width:100%; height:auto; border-radius:12px; background:#20262e}
+.exsvg .sil-path{fill:none; stroke:rgba(247,201,72,.95); stroke-width:6; stroke-linejoin:round; stroke-linecap:round}
+.exsvg .sil-thin{fill:none; stroke:rgba(255,255,255,.75); stroke-width:4; stroke-linejoin:round; stroke-linecap:round}
+.exsvg .gridline{stroke:rgba(255,255,255,.32); stroke-width:2}
+.exsvg .ground{stroke:rgba(255,255,255,.55); stroke-width:3}
+.exsvg .badline{stroke:#ff8a80; stroke-width:4; stroke-dasharray:12 9}
+.exsvg text{fill:#fff; font-weight:800}
+.angle-examples{display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:8px}
+.angle-examples figure{margin:0; text-align:center}
+.angle-examples figcaption{margin-top:2px; font-weight:700; color:var(--ink)}
+.angle-examples svg{display:block; width:100%; height:auto; border-radius:10px; background:#20262e}
+.angle-examples svg path,.angle-examples svg circle,.angle-examples svg rect,.angle-examples svg ellipse{
+  fill:none; stroke:rgba(247,201,72,.95); stroke-width:7; stroke-linejoin:round; stroke-linecap:round}
+.angle-examples svg .thin{stroke:rgba(255,255,255,.75); stroke-width:5}
+/* マスク処理インフォグラフィック（縦長1枚・スマホ幅で読める文字サイズ） */
+.maskinfo{display:block; width:100%; height:auto; border-radius:16px; background:#20262e}
+.maskinfo text{font-family:inherit}
+.maskinfo .mi-head{font-size:44px; font-weight:800; fill:#fff}
+.maskinfo .mi-sub{font-size:28px; font-weight:600; fill:#c8d0da}
+.maskinfo .mi-pill{font-size:24px; font-weight:800; fill:#241a00; text-anchor:middle}
+.maskinfo .mi-num{font-size:30px; font-weight:800; fill:#241a00; text-anchor:middle}
+.maskinfo .mi-title{font-size:37px; font-weight:800; fill:#fff}
+.maskinfo .mi-desc{font-size:28px; font-weight:600; fill:#d6dde6}
+.maskinfo .mi-note{font-size:24px; font-weight:600; fill:#9fb0c2}
+.maskinfo .mi-tag{font-size:19px; font-weight:800; text-anchor:middle}
+.maskinfo .mi-warn-title{font-size:34px; font-weight:800; fill:#ffd968}
+.maskinfo .mi-warn{font-size:28px; font-weight:600; fill:#f2e7c9}
+.maskinfo .mi-fallback{font-size:29px; font-weight:800; fill:#f7c948}
+@media (max-width:520px){ .ctrl label{flex-basis:96px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner" id="lineBanner" hidden>
+    LINEの中ではカメラが立ち上がらないことがあります。うまくいかない時は
+    <a id="lineOpen" href="#">ブラウザで開き直す</a> を押してください。
+  </div>
+
+  <div class="topbar">
+    <div class="steps">
+      <div class="step on" id="step1">1 撮る</div>
+      <div class="step" id="step2">2 四隅を合わせる</div>
+      <div class="step" id="step3">3 消して保存</div>
+    </div>
+    <button class="small" id="manualBtn" type="button">取説はコチラ</button>
+  </div>
+
+  <!-- STEP 1 -->
+  <section class="panel" id="panelShoot">
+    <h2>黄色い外形枠にクルマを合わせて撮る</h2>
+    <div class="viewport" id="viewport">
+      <video id="video" playsinline muted></video>
+      <div class="guide">
+        <div class="thirds"></div>
+        <svg class="sil" id="silhouette" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+        <div class="guide-tag left">白い格子＝三分割線</div>
+        <div class="guide-tag right"><span class="y">黄色い太線</span>＝クルマの外形枠</div>
+        <div class="guide-msg" id="guideMsg">黄色い枠にクルマを合わせると、プレート検出が当たりやすくなります</div>
+      </div>
+    </div>
+    <div class="level-row" id="levelRow">
+      <div class="level" id="level" role="button" tabindex="0" aria-pressed="false"
+           aria-label="水準器（左右と上下の傾き）。タップでON・OFF切替">
+        <div class="level-target"></div>
+        <div class="bubble" id="levelBubble"></div>
+        <div class="level-state" id="levelState">OFF</div>
+        <div class="level-hint" id="levelHint" hidden>タップでセンサーON</div>
+      </div>
+      <div class="level-deg" id="levelDeg">
+        <span>左右 <b id="levelRoll">--°</b></span>
+        <span>上下 <b id="levelPitch">--°</b></span>
+      </div>
+    </div>
+    <div class="chips" id="angleChips" role="group" aria-label="アングル"></div>
+    <div class="btnrow">
+      <button class="primary" id="cameraBtn" type="button">カメラを起動</button>
+      <button class="primary" id="shutterBtn" type="button" hidden>撮影する</button>
+      <label class="btn" for="fileInput">写真を選ぶ</label>
+      <input type="file" id="fileInput" accept="image/*">
+    </div>
+    <p class="note" id="shootNote">写真はこの端末の中だけで処理します。外部へ送信しません。</p>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="panel" id="panelEdit" hidden>
+    <h2>プレートの四隅を確認する</h2>
+    <div class="stage" id="stage">
+      <canvas class="photo" id="editCanvas"></canvas>
+      <svg class="overlay" id="overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+    <div class="status" id="detectStatus"></div>
+    <div class="chips" id="candChips"></div>
+    <div class="btnrow">
+      <button id="redetectBtn" type="button">自動検出をやり直す</button>
+      <button id="addPlateBtn" type="button">プレートを追加</button>
+      <button id="delPlateBtn" type="button">選択中を削除</button>
+    </div>
+    <div class="btnrow">
+      <button id="backShootBtn" type="button">撮り直す</button>
+      <button class="primary" id="toMaskBtn" type="button">この四隅で番号を消す →</button>
+    </div>
+    <p class="note">黄色い丸を指でドラッグして四隅を直せます。四角の内側をドラッグすると全体が動きます。拡大鏡が出るので、指の下も見えます。</p>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="panel" id="panelMask" hidden>
+    <h2>番号が読めないか確認して保存</h2>
+    <canvas class="preview" id="previewCanvas"></canvas>
+    <div class="controls">
+      <div class="ctrl">
+        <label for="featherRange">境界のぼかし</label>
+        <input type="range" id="featherRange" min="0" max="100" value="18">
+        <span class="val" id="featherVal"></span>
+      </div>
+      <div class="ctrl">
+        <label for="expandRange">消す範囲の広さ</label>
+        <input type="range" id="expandRange" min="-2" max="14" value="4">
+        <span class="val" id="expandVal"></span>
+      </div>
+      <div class="ctrl">
+        <label>マスクの色</label>
+        <button class="small" id="eyedropBtn" type="button">スポイトで拾う</button>
+        <span class="swatch"><input type="color" id="colorInput" value="#888888" aria-label="マスクの色"></span>
+        <button class="small" id="autoColorBtn" type="button">自動に戻す</button>
+      </div>
+    </div>
+    <p class="note" id="maskNote">色はプレート周りのボディ色から自動で拾い、明度を落とした近似色で塗っています（白ボディなら薄いグレー、青ボディなら紺色）。プレートがあることは分かりますが、番号は読めません。色が合わない時は、スポイトでボディの近い所をタップしてください。</p>
+    <div class="btnrow">
+      <button id="backEditBtn" type="button">四隅を直す</button>
+      <button class="primary" id="saveBtn" type="button">JPEGで保存</button>
+      <button class="primary" id="shareBtn" type="button">共有する</button>
+    </div>
+    <div class="btnrow">
+      <button id="restartBtn" type="button">別のクルマを撮る</button>
+    </div>
+  </section>
+</div>
+
+<div class="loupe" id="loupe"><canvas id="loupeCanvas" width="264" height="264"></canvas></div>
+
+<dialog id="manual">
+  <h2 id="manualTitle" style="margin-top:0" tabindex="-1" autofocus>取説</h2>
+  <p>まず撮り方、そのあとナンバープレートの消し方（マスク処理）の順に説明します。</p>
+
+  <h3><span class="no">1</span>撮り方</h3>
+  <p>撮影画面には3種類の線が出ます。役割はそれぞれ決まっています。</p>
+  <figure>
+    <svg class="exsvg" viewBox="0 0 800 600" role="img" aria-label="ガイド線の意味：黄色い太線はクルマの外形枠、白い細線は窓・ライト・プレートの位置、白い格子は三分割線">
+      <line class="gridline" x1="267" y1="0" x2="267" y2="600"/><line class="gridline" x1="533" y1="0" x2="533" y2="600"/>
+      <line class="gridline" x1="0" y1="200" x2="800" y2="200"/><line class="gridline" x1="0" y1="400" x2="800" y2="400"/>
+      <line class="ground" x1="40" y1="534" x2="760" y2="534"/>
+      <path class="sil-path" d="M108 482 L116 378 L160 346 L358 332 L420 238 L580 238 L655 326 L705 354 L714 482"/>
+      <path class="sil-thin" d="M358 332 L358 482"/><path class="sil-thin" d="M292 334 L392 254 L478 254 L478 332"/>
+      <path class="sil-thin" d="M478 254 L572 254 L630 328 L478 330"/>
+      <rect class="sil-thin" x="130" y="380" width="152" height="40" rx="12"/>
+      <rect class="sil-thin" x="182" y="428" width="122" height="52" rx="5"/>
+      <ellipse class="sil-path" cx="402" cy="482" rx="36" ry="52"/><ellipse class="sil-path" cx="632" cy="482" rx="42" ry="52"/>
+      <line x1="180" y1="76" x2="260" y2="193" stroke="#fff" stroke-width="3"/>
+      <rect x="24" y="24" width="302" height="52" rx="26" fill="rgba(10,14,20,.78)"/>
+      <text x="46" y="59" font-size="27">白い格子＝三分割線</text>
+      <line x1="610" y1="76" x2="588" y2="228" stroke="#f7c948" stroke-width="3"/>
+      <rect x="404" y="24" width="372" height="52" rx="26" fill="rgba(10,14,20,.78)"/>
+      <text x="426" y="59" font-size="27"><tspan fill="#f7c948">黄色い太線</tspan>＝クルマの外形枠</text>
+      <line x1="250" y1="520" x2="245" y2="488" stroke="#fff" stroke-width="3"/>
+      <rect x="24" y="520" width="468" height="52" rx="26" fill="rgba(10,14,20,.78)"/>
+      <text x="46" y="555" font-size="27">白い細線＝窓・ライト・プレートの位置</text>
+    </svg>
+    <figcaption><b>線の意味。</b>黄色い太線にクルマの輪郭を合わせ、白い細線は窓・ライト・プレートが来る場所の目安、白い格子（三分割線）は構図の目安です。</figcaption>
+  </figure>
+
+  <div class="exgrid">
+    <figure>
+      <svg class="exsvg" viewBox="0 0 800 600" role="img" aria-label="良い例：クルマが黄色い外形枠いっぱいに大きく、水平に写っている">
+        <line class="gridline" x1="267" y1="0" x2="267" y2="600"/><line class="gridline" x1="533" y1="0" x2="533" y2="600"/>
+        <line class="gridline" x1="0" y1="200" x2="800" y2="200"/><line class="gridline" x1="0" y1="400" x2="800" y2="400"/>
+        <line class="ground" x1="40" y1="534" x2="760" y2="534"/>
+        <path class="sil-path" d="M108 482 L116 378 L160 346 L358 332 L420 238 L580 238 L655 326 L705 354 L714 482"/>
+        <path class="sil-thin" d="M358 332 L358 482"/><path class="sil-thin" d="M292 334 L392 254 L478 254 L478 332"/>
+        <path class="sil-thin" d="M478 254 L572 254 L630 328 L478 330"/>
+        <rect class="sil-thin" x="130" y="380" width="152" height="40" rx="12"/>
+        <rect class="sil-thin" x="182" y="428" width="122" height="52" rx="5"/>
+        <ellipse class="sil-path" cx="402" cy="482" rx="36" ry="52"/><ellipse class="sil-path" cx="632" cy="482" rx="42" ry="52"/>
+        <text x="36" y="78" font-size="52" fill="#4cc38a">○</text>
+        <text x="104" y="74" font-size="40">良い例</text>
+      </svg>
+      <figcaption><b>○ 良い例。</b>クルマが黄色い外形枠いっぱいに大きく写り、地面と画面が水平。プレートも大きく写るので、後の自動検出が当たりやすくなります。</figcaption>
+    </figure>
+    <figure>
+      <svg class="exsvg" viewBox="0 0 800 600" role="img" aria-label="悪い例：クルマが小さく、画面が傾いている">
+        <line class="gridline" x1="267" y1="0" x2="267" y2="600"/><line class="gridline" x1="533" y1="0" x2="533" y2="600"/>
+        <line class="gridline" x1="0" y1="200" x2="800" y2="200"/><line class="gridline" x1="0" y1="400" x2="800" y2="400"/>
+        <line class="badline" x1="40" y1="478" x2="760" y2="392"/>
+        <g transform="translate(228 222) scale(.44) rotate(-6 400 300)">
+          <path class="sil-path" d="M108 482 L116 378 L160 346 L358 332 L420 238 L580 238 L655 326 L705 354 L714 482"/>
+          <path class="sil-thin" d="M292 334 L392 254 L478 254 L478 332"/>
+          <rect class="sil-thin" x="182" y="428" width="122" height="52" rx="5"/>
+          <ellipse class="sil-path" cx="402" cy="482" rx="36" ry="52"/><ellipse class="sil-path" cx="632" cy="482" rx="42" ry="52"/>
+        </g>
+        <text x="36" y="78" font-size="52" fill="#ff8a80">×</text>
+        <text x="104" y="74" font-size="40">悪い例</text>
+      </svg>
+      <figcaption><b>× 悪い例。</b>遠くてクルマが小さく、画面も傾いています。プレートが小さいと自動検出が外れやすく、傾きは写真としても不安定に見えます。</figcaption>
+    </figure>
+  </div>
+
+  <ul>
+    <li><b>大きく写す：</b>黄色い外形枠の8割くらいまでクルマを入れるのが目安です。ただし端が切れないよう、周りに少し余白を残してください。</li>
+    <li><b>水平に保つ：</b>写真枠の下の水準器は左右と上下の両方の傾きを表示します。泡が中央の丸に入って緑になれば、左右・上下とも水平です。水準器そのものをタップするとON/OFFが切り替わります（「タップでセンサーON」と出ている時は、タップで許可してONになります）。三分割線の横線と地面が平行かも目安になります。</li>
+    <li><b>アングル見本の合わせ方：</b>下のボタンで撮りたい向きを選び、自分の立つ位置を前後左右に動かして、クルマの輪郭を黄色い外形枠に、窓・ライト・プレートを白い細線の近くに寄せます。ぴったり合わなくても大丈夫です。だいたい重なれば十分です。</li>
+    <li><b>光に注意：</b>強い逆光や、プレートが影に入る位置は避けると、後の検出が当たりやすくなります。</li>
+  </ul>
+
+  <figure>
+    <div class="angle-examples" id="manualAngles"></div>
+    <figcaption><b>アングル見本は5種類。</b>斜め前45°・正面・真横・リア3/4・真後ろ。真横ではプレートは写りません。</figcaption>
+  </figure>
+
+  <h3><span class="no">2</span>ナンバープレートを消す（マスク処理）</h3>
+  <figure>
+    <svg class="maskinfo" viewBox="0 0 720 1320" role="img" aria-label="マスク処理の流れ：1写真を選ぶ・撮る。クルマを大きく写すほど自動検出が当たりやすい。2候補が自動で出る。黄色い四角がプレート候補で、合っているか目で確認する。3四隅を確認する。合えば1タップで確定、外れたら四隅を指で修正する。拡大鏡が出る。4近似色で番号を消す。周りのボディ色の明度を落とした近似色で塗る（白ボディなら薄いグレー、青ボディなら紺色）ので、プレートの形は分かるが番号は読めない。ぼかし・広さ・色は調整できる。5保存・共有する。番号が読めないか確認してからJPEG保存・共有する。自動検出が落ちるのは白ボディに白いプレート、遠景で小さい、画面端で切れている写真。その場合も四隅を指で置けば同じように番号を消せる。">
+      <defs>
+        <linearGradient id="miBodyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a5a9e"/><stop offset="1" stop-color="#1d437c"/>
+        </linearGradient>
+        <g id="miCar">
+          <ellipse cx="150" cy="160" rx="126" ry="9" fill="rgba(0,0,0,.35)"/>
+          <rect x="14" y="64" width="20" height="13" rx="6" fill="#2b62b4"/>
+          <rect x="266" y="64" width="20" height="13" rx="6" fill="#2b62b4"/>
+          <path d="M24 148 L30 82 Q32 64 54 60 L86 32 Q94 22 112 22 L188 22 Q206 22 214 32 L246 60 Q268 64 270 82 L276 148 Q276 156 266 156 L34 156 Q24 156 24 148 Z" fill="#2b62b4" stroke="#9dbfe8" stroke-width="2"/>
+          <path d="M92 58 L114 34 L186 34 L208 58 Z" fill="#1d2c3a"/>
+          <polygon points="126,58 148,34 164,34 142,58" fill="rgba(255,255,255,.18)"/>
+          <rect x="40" y="80" width="52" height="20" rx="10" fill="#f3e9c8"/>
+          <rect x="208" y="80" width="52" height="20" rx="10" fill="#f3e9c8"/>
+          <rect x="108" y="78" width="84" height="22" rx="6" fill="#16222e"/>
+          <circle cx="64" cy="150" r="21" fill="#11161c" stroke="#3c4652" stroke-width="3"/>
+          <circle cx="236" cy="150" r="21" fill="#11161c" stroke="#3c4652" stroke-width="3"/>
+          <circle cx="64" cy="150" r="9" fill="#c9ced4"/>
+          <circle cx="236" cy="150" r="9" fill="#c9ced4"/>
+        </g>
+        <g id="miPlate">
+          <rect x="102" y="104" width="96" height="42" rx="5" fill="#f7f7f2" stroke="#9aa0a6" stroke-width="2"/>
+          <text x="150" y="133" font-size="20" font-weight="800" fill="#1c4d2e" text-anchor="middle">あ12-34</text>
+        </g>
+        <g id="miMasked">
+          <rect x="102" y="104" width="96" height="42" rx="5" fill="url(#miBodyGrad)"/>
+        </g>
+      </defs>
+
+      <rect x="0" y="0" width="720" height="1320" rx="28" fill="#20262e"/>
+      <text class="mi-head" x="36" y="58">マスク処理の流れ</text>
+      <rect x="560" y="24" width="124" height="42" rx="21" fill="#f7c948"/>
+      <text class="mi-pill" x="622" y="53">5ステップ</text>
+      <text class="mi-sub" x="36" y="100">自動候補 → 指で確認 → 近似色で番号を消す</text>
+
+      <!-- 1 写真を選ぶ・撮る -->
+      <rect x="24" y="124" width="672" height="168" rx="20" fill="#29313c" stroke="rgba(255,255,255,.14)"/>
+      <g transform="translate(38 133) scale(.88)">
+        <use href="#miCar"/><use href="#miPlate"/>
+        <path d="M34 6 L6 6 L6 34 M266 6 L294 6 L294 34 M294 134 L294 162 L266 162 M34 162 L6 162 L6 134" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <circle cx="356" cy="164" r="23" fill="#f7c948"/><text class="mi-num" x="356" y="175">1</text>
+      <text class="mi-title" x="392" y="177">写真を選ぶ・撮る</text>
+      <text class="mi-desc" x="326" y="218">クルマを大きく写すほど</text>
+      <text class="mi-desc" x="326" y="258">自動検出が当たりやすい</text>
+      <path d="M340 298 L360 312 L380 298" fill="none" stroke="#f7c948" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- 2 候補が自動で出る -->
+      <rect x="24" y="318" width="672" height="168" rx="20" fill="#29313c" stroke="rgba(255,255,255,.14)"/>
+      <g transform="translate(38 327) scale(.88)">
+        <use href="#miCar"/><use href="#miPlate"/>
+        <rect x="96" y="98" width="108" height="54" rx="4" fill="rgba(247,201,72,.16)" stroke="#f7c948" stroke-width="5"/>
+        <rect x="204" y="62" width="66" height="32" rx="16" fill="#f7c948"/>
+        <text class="mi-tag" x="237" y="85" fill="#241a00">候補</text>
+      </g>
+      <circle cx="356" cy="358" r="23" fill="#f7c948"/><text class="mi-num" x="356" y="369">2</text>
+      <text class="mi-title" x="392" y="371">候補が自動で出る</text>
+      <text class="mi-desc" x="326" y="412">黄色い四角がプレート候補</text>
+      <text class="mi-desc" x="326" y="452">合っているか目で確認する</text>
+      <path d="M340 492 L360 506 L380 492" fill="none" stroke="#f7c948" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- 3 四隅を確認する -->
+      <rect x="24" y="512" width="672" height="168" rx="20" fill="#29313c" stroke="rgba(255,255,255,.14)"/>
+      <g transform="translate(38 521) scale(.88)">
+        <use href="#miCar"/><use href="#miPlate"/>
+        <rect x="96" y="98" width="108" height="54" rx="4" fill="rgba(247,201,72,.14)" stroke="#f7c948" stroke-width="4"/>
+        <g fill="rgba(247,201,72,.30)" stroke="#f7c948" stroke-width="4">
+          <circle cx="96" cy="98" r="13"/><circle cx="204" cy="98" r="13"/>
+          <circle cx="204" cy="152" r="13"/><circle cx="96" cy="152" r="13"/>
+        </g>
+        <g fill="#f7c948">
+          <circle cx="96" cy="98" r="4"/><circle cx="204" cy="98" r="4"/>
+          <circle cx="204" cy="152" r="4"/><circle cx="96" cy="152" r="4"/>
+        </g>
+        <circle cx="250" cy="40" r="37" fill="#20262e" stroke="#f7c948" stroke-width="5"/>
+        <rect x="228" y="24" width="44" height="32" rx="4" fill="#f7f7f2"/>
+        <path d="M250 12 L250 68 M222 40 L278 40" stroke="#f7c948" stroke-width="3"/>
+        <rect x="214" y="82" width="72" height="29" rx="14" fill="rgba(10,14,20,.85)"/>
+        <text class="mi-tag" x="250" y="103" fill="#fff">拡大鏡</text>
+      </g>
+      <circle cx="356" cy="552" r="23" fill="#f7c948"/><text class="mi-num" x="356" y="563">3</text>
+      <text class="mi-title" x="392" y="565">四隅を確認する</text>
+      <text class="mi-desc" x="326" y="606">合えば1タップで確定</text>
+      <text class="mi-desc" x="326" y="646">外れたら四隅を指で修正</text>
+      <path d="M340 686 L360 700 L380 686" fill="none" stroke="#f7c948" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- 4 近似色で番号を消す -->
+      <rect x="24" y="706" width="672" height="168" rx="20" fill="#29313c" stroke="rgba(255,255,255,.14)"/>
+      <g transform="translate(38 715) scale(.88)">
+        <use href="#miCar"/><use href="#miMasked"/>
+        <rect x="102" y="104" width="96" height="42" rx="5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2.5"/>
+        <circle cx="44" cy="38" r="15" fill="#224f8f" stroke="#fff" stroke-width="3"/>
+        <circle cx="80" cy="38" r="15" fill="#2b62b4" stroke="#fff" stroke-width="3"/>
+        <circle cx="116" cy="38" r="15" fill="#4a86cf" stroke="#fff" stroke-width="3"/>
+        <path d="M76 58 Q86 84 100 100" fill="none" stroke="#f7c948" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="108,108 92,102 100,88" fill="#f7c948"/>
+      </g>
+      <circle cx="356" cy="746" r="23" fill="#f7c948"/><text class="mi-num" x="356" y="757">4</text>
+      <text class="mi-title" x="392" y="759">近似色で番号を消す</text>
+      <text class="mi-desc" x="326" y="796">明度を落とした近似色</text>
+      <text class="mi-desc" x="326" y="832">白→薄いグレー、青→紺色</text>
+      <text class="mi-note" x="326" y="862">形は判る・番号は読めない（調整可）</text>
+      <path d="M340 880 L360 894 L380 880" fill="none" stroke="#f7c948" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- 5 保存・共有する -->
+      <rect x="24" y="900" width="672" height="168" rx="20" fill="#29313c" stroke="rgba(255,255,255,.14)"/>
+      <g transform="translate(38 909) scale(.88)">
+        <use href="#miCar"/><use href="#miMasked"/>
+        <circle cx="46" cy="42" r="27" fill="rgba(10,14,20,.85)" stroke="#fff" stroke-width="3.5"/>
+        <path d="M46 28 L46 50 M36 41 L46 51 L56 41 M34 58 L58 58" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="252" cy="42" r="29" fill="#2e9e5b" stroke="#fff" stroke-width="4"/>
+        <path d="M238 43 L248 53 L267 31" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <circle cx="356" cy="940" r="23" fill="#f7c948"/><text class="mi-num" x="356" y="951">5</text>
+      <text class="mi-title" x="392" y="953">保存・共有する</text>
+      <text class="mi-desc" x="326" y="994">番号が読めないか確認して</text>
+      <text class="mi-desc" x="326" y="1034">JPEG保存・共有する</text>
+
+      <!-- 検出が落ちる条件と手動フォールバック -->
+      <rect x="24" y="1094" width="672" height="196" rx="20" fill="#3a2f1a" stroke="rgba(247,201,72,.45)"/>
+      <polygon points="64,1116 90,1160 38,1160" fill="#f7c948"/>
+      <text x="64" y="1154" font-size="28" font-weight="800" fill="#241a00" text-anchor="middle">!</text>
+      <text class="mi-warn-title" x="106" y="1150">自動検出が落ちる時</text>
+      <text class="mi-warn" x="48" y="1196">× 白ボディ＋白プレート　× 遠景で小さい</text>
+      <text class="mi-warn" x="48" y="1234">× 画面端で切れている</text>
+      <text class="mi-fallback" x="48" y="1276">→ 四隅を指で置けば同じように番号を消せます</text>
+    </svg>
+    <figcaption><b>同じクルマで見る、マスク処理の流れ。</b>自動候補は「だいたい合っている四角」を出す役で、最後の確認は人の目です。</figcaption>
+  </figure>
+  <ul>
+    <li>候補が複数出た時は、候補ボタンで切り替えられます。プレートが2台分写っていたら「プレートを追加」で手動でも置けます。</li>
+    <li>マスク色はボディ色そのままではなく、明度を落とした近似色です。白ボディなら薄いグレー、青ボディなら紺色という具合に、色の系統は保ちながら一段暗く塗ります。見えなくなるほど同化はさせず、「プレートはあるが番号は読めない」程度に塗ります。色が合わない時はスポイトでボディの近い所を拾い直してください。境界のぼかしと、消す範囲の広さも調整できます。</li>
+  </ul>
+  <p>検出の仕組み：プレートは「横長の長方形（縦横比およそ2対1）・白か黄色・濃い文字・クルマの中央付近」という決まった性質があるので、その条件で候補を絞って点数付けしています。Web写真12枚の検証では7枚で自動検出が当たりました。処理はすべて端末の中で行い、写真を外部へ送りません。</p>
+  <p><b>LINEで開いた時：</b>LINEの中ではカメラが立ち上がらないことがあります。その時は画面上部の「ブラウザで開き直す」を使ってください。</p>
+  <div class="btnrow"><button class="primary" id="manualClose" type="button">閉じる</button></div>
+</dialog>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- LINE内ブラウザ案内 ---------- */
+if(/Line\//i.test(navigator.userAgent)){
+  $("lineBanner").hidden=false;
+  // 相対リンクで同じページを外部ブラウザで開き直す（LINEの仕様）
+  $("lineOpen").href="?openExternalBrowser=1";
+}
+
+/* ---------- アングル見本シルエット ---------- */
+var ANGLES=[
+ {id:"front45",label:"斜め前45°",tip:"斜め前45°：前と横の両方が見える、定番のアングル",
+  svg:'<path d="M108 482 L116 378 L160 346 L358 332 L420 238 L580 238 L655 326 L705 354 L714 482"/><path class="thin" d="M358 332 L358 482"/><path class="thin" d="M160 346 L358 332"/><path class="thin" d="M292 334 L392 254 L478 254 L478 332"/><path class="thin" d="M478 254 L572 254 L630 328 L478 330"/><path class="thin" d="M522 330 L522 482"/><rect class="thin" x="130" y="380" width="152" height="40" rx="12"/><rect class="thin" x="182" y="428" width="122" height="52" rx="5"/><ellipse cx="402" cy="482" rx="36" ry="52"/><ellipse cx="632" cy="482" rx="42" ry="52"/><ellipse class="thin" cx="402" cy="482" rx="17" ry="26"/><ellipse class="thin" cx="632" cy="482" rx="20" ry="26"/>'},
+ {id:"front",label:"正面",tip:"正面：左右対称に。プレートは中央に来ます",
+  svg:'<path d="M140 480 L155 365 L250 335 L300 235 L500 235 L550 335 L645 365 L660 480"/><path class="thin" d="M320 335 L345 258 L455 258 L480 335"/><path class="thin" d="M170 405 L255 405 M545 405 L630 405"/><circle cx="215" cy="482" r="46"/><circle cx="585" cy="482" r="46"/><rect class="thin" x="335" y="412" width="130" height="58" rx="6"/>'},
+ {id:"side",label:"真横",tip:"真横：車高とホイールベースを見せるアングル。プレートは写りません",
+  svg:'<path d="M70 460 L95 385 L240 365 L330 275 L540 275 L640 365 L725 390 L735 460"/><path class="thin" d="M355 365 L395 298 L525 298 L595 365"/><path class="thin" d="M460 298 L460 365"/><circle cx="200" cy="465" r="55"/><circle cx="605" cy="465" r="55"/><circle class="thin" cx="200" cy="465" r="26"/><circle class="thin" cx="605" cy="465" r="26"/>'},
+ {id:"rear34",label:"リア3/4",tip:"リア3/4：後ろと横の両方が見えるアングル",
+  svg:'<path d="M108 482 L116 378 L160 346 L358 332 L420 238 L580 238 L655 326 L705 354 L714 482"/><path class="thin" d="M358 332 L358 482"/><path class="thin" d="M160 346 L358 332"/><path class="thin" d="M292 334 L392 254 L478 254 L478 332"/><path class="thin" d="M478 254 L572 254 L630 328 L478 330"/><path class="thin" d="M522 330 L522 482"/><rect class="thin" x="128" y="384" width="156" height="34" rx="9"/><rect class="thin" x="182" y="428" width="122" height="52" rx="5"/><ellipse cx="402" cy="482" rx="36" ry="52"/><ellipse cx="632" cy="482" rx="42" ry="52"/><ellipse class="thin" cx="402" cy="482" rx="17" ry="26"/><ellipse class="thin" cx="632" cy="482" rx="20" ry="26"/>'},
+ {id:"rear",label:"真後ろ",tip:"真後ろ：プレートは中央付近。大きく写すと検出が当たります",
+  svg:'<path d="M140 480 L155 370 L245 340 L300 240 L500 240 L555 340 L645 370 L660 480"/><path class="thin" d="M318 340 L345 263 L455 263 L482 340"/><path class="thin" d="M168 398 L272 398 M528 398 L632 398"/><circle cx="215" cy="482" r="46"/><circle cx="585" cy="482" r="46"/><rect class="thin" x="335" y="415" width="130" height="58" rx="6"/>'}
+];
+var angle="front45";
+ANGLES.forEach(function(a){
+  var b=document.createElement("button"); b.type="button"; b.className="chip"+(a.id===angle?" on":"");
+  b.textContent=a.label; b.dataset.id=a.id;
+  b.onclick=function(){ angle=a.id;
+    Array.prototype.forEach.call($("angleChips").children,function(c){c.classList.toggle("on",c.dataset.id===angle)});
+    drawSilhouette(); };
+  $("angleChips").appendChild(b);
+});
+function drawSilhouette(){
+  var a=ANGLES.filter(function(x){return x.id===angle})[0];
+  $("silhouette").innerHTML=a.svg;
+  $("guideMsg").textContent=a.tip;
+}
+drawSilhouette();
+
+/* ---------- 水準器（写真枠の下・デフォルトON・水準器そのものをタップで切替） ----------
+   左右（ロール）と上下（ピッチ）の両方を表示する。
+   beta/gammaをそのまま使うと、スマホを立てた姿勢ではgammaが±90に張り付いて
+   左右の傾きが取れない（ジンバルロック）。そこでbeta/gammaから重力の向き
+   （世界座標の上方向を端末座標で表したベクトル）を復元し、画面の向きに合わせて
+   回してからロール／ピッチを出す。 */
+var levelNeedsPermission=(typeof DeviceOrientationEvent!=="undefined" &&
+  typeof DeviceOrientationEvent.requestPermission==="function");
+var levelEnabled=!levelNeedsPermission;   // デフォルトON。許可が要る端末だけタップ待ち
+var levelListening=false;                 // センサー許可済みで購読中か
+
+function onOrientation(e){
+  if(!levelEnabled||e.beta==null||e.gamma==null) return;
+  var b=e.beta*Math.PI/180, g=e.gamma*Math.PI/180;
+  // 世界の上方向（端末座標）: x=右, y=画面の上, z=画面手前
+  var ux=-Math.cos(b)*Math.sin(g), uy=Math.sin(b), uz=Math.cos(b)*Math.cos(g);
+  // 画面回転に合わせて x/y を回す（横持ちでも左右・上下が画面基準になる）
+  var ang=0;
+  if(window.screen&&screen.orientation&&typeof screen.orientation.angle==="number") ang=screen.orientation.angle;
+  else if(typeof window.orientation==="number") ang=window.orientation;
+  var a=ang*Math.PI/180, ca=Math.cos(a), sa=Math.sin(a);
+  var sx=ux*ca+uy*sa, sy=-ux*sa+uy*ca;
+  var roll=Math.atan2(-sx,sy)*180/Math.PI;                    // + = 右が下がっている
+  var pitch=Math.atan2(-uz,Math.hypot(sx,sy))*180/Math.PI;    // + = レンズが上を向いている
+  var level=$("level");
+  var travelX=Math.max(0,level.clientWidth/2-26);
+  var travelY=Math.max(0,level.clientHeight/2-22);
+  var px=(Math.max(-30,Math.min(30,roll))/30)*travelX;
+  var py=-(Math.max(-20,Math.min(20,pitch))/20)*travelY;     // レンズが上向きで泡も上へ
+  $("levelBubble").style.transform=
+    "translate(calc(-50% + "+px.toFixed(1)+"px),calc(-50% + "+py.toFixed(1)+"px))";
+  var ok=Math.abs(roll)<2&&Math.abs(pitch)<2;
+  level.classList.toggle("ok",ok);
+  $("levelDeg").classList.toggle("ok",ok);
+  $("levelRoll").textContent=roll.toFixed(1)+"°";
+  $("levelPitch").textContent=pitch.toFixed(1)+"°";
+}
+function renderLevelState(){
+  var on=levelEnabled&&levelListening;
+  var level=$("level"), hint=$("levelHint");
+  level.classList.toggle("off",!on);
+  if(!on) level.classList.remove("ok");
+  level.setAttribute("aria-pressed",on?"true":"false");
+  $("levelState").textContent=on?"ON":"OFF";
+  if(on){
+    hint.hidden=true;
+  }else{
+    // 許可待ちとOFF中だけ、小さな案内を水準器の真ん中に出す
+    hint.textContent=levelListening?"OFF・タップでON":"タップでセンサーON";
+    hint.hidden=false;
+    $("levelDeg").classList.remove("ok");
+    $("levelRoll").textContent="--°";
+    $("levelPitch").textContent="--°";
+  }
+}
+function startLevel(){
+  if(!levelListening){
+    levelListening=true;
+    window.addEventListener("deviceorientation",onOrientation);
+  }
+  levelEnabled=true;
+  renderLevelState();
+}
+function toggleLevel(){
+  if(!levelListening){
+    // 許可が要る端末：このタップで許可ダイアログ→そのまま水準器ON
+    if(levelNeedsPermission){
+      DeviceOrientationEvent.requestPermission().then(function(r){
+        if(r==="granted") startLevel();
+        else $("shootNote").textContent="水準器の許可が得られませんでした。ガイド線で水平を見てください。";
+      }).catch(function(){ $("shootNote").textContent="この端末では水準器を使えませんでした。"; });
+    }else{
+      startLevel();
+    }
+    return;
+  }
+  // 誤タップしてもすぐ戻せるよう、水準器は消さずOFF表示のまま残す
+  levelEnabled=!levelEnabled;
+  renderLevelState();
+}
+$("level").addEventListener("click",toggleLevel);
+$("level").addEventListener("keydown",function(e){
+  if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggleLevel(); }
+});
+if(levelNeedsPermission){
+  renderLevelState();   // 「タップでセンサーON」を出して待つ
+}else{
+  startLevel();         // 開いたら最初から動いている（デフォルトON）
+}
+
+/* ---------- カメラ ---------- */
+var stream=null;
+$("cameraBtn").onclick=function(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $("shootNote").textContent="このブラウザではカメラを直接起動できません。「写真を選ぶ」を使ってください。";
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920}},audio:false})
+  .then(function(s){
+    stream=s; var v=$("video"); v.srcObject=s; v.play();
+    $("viewport").classList.add("live");
+    $("cameraBtn").hidden=true; $("shutterBtn").hidden=false;
+    $("guideMsg").textContent="黄色い枠に合わせて、クルマを大きく写してください";
+  }).catch(function(){
+    $("shootNote").textContent="カメラを起動できませんでした。許可を確認するか、「写真を選ぶ」を使ってください。LINEの中では立ち上がらないことがあります。";
+  });
+};
+function stopCamera(){
+  if(stream){ stream.getTracks().forEach(function(t){t.stop()}); stream=null; }
+  $("viewport").classList.remove("live");
+  $("cameraBtn").hidden=false; $("shutterBtn").hidden=true; drawSilhouette();
+}
+$("shutterBtn").onclick=function(){
+  var v=$("video"); if(!v.videoWidth) return;
+  var c=document.createElement("canvas"); c.width=v.videoWidth; c.height=v.videoHeight;
+  c.getContext("2d").drawImage(v,0,0);
+  stopCamera(); loadSourceCanvas(c);
+};
+
+/* ---------- 写真読み込み ---------- */
+function onFile(input){
+  var f=input.files&&input.files[0]; input.value="";
+  if(!f) return;
+  stopCamera();
+  function done(bmp){
+    var scale=Math.min(1,2048/Math.max(bmp.width,bmp.height));
+    var c=document.createElement("canvas");
+    c.width=Math.round(bmp.width*scale); c.height=Math.round(bmp.height*scale);
+    c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    loadSourceCanvas(c);
+  }
+  if(window.createImageBitmap){
+    createImageBitmap(f,{imageOrientation:"from-image"}).then(done).catch(function(){
+      createImageBitmap(f).then(done).catch(function(){ fallbackImg(f,done); });
+    });
+  }else fallbackImg(f,done);
+}
+function fallbackImg(f,done){
+  var url=URL.createObjectURL(f), img=new Image();
+  img.onload=function(){ done(img); URL.revokeObjectURL(url); };
+  img.onerror=function(){ $("shootNote").textContent="写真を読み込めませんでした。別の写真で試してください。"; };
+  img.src=url;
+}
+$("fileInput").addEventListener("change",function(){onFile(this)});
+
+/* =========================================================
+   プレート検出（検証済み判定基礎のブラウザ移植）
+   白/黄色マスク → 連結成分 → 四角形近似 → 縦横比・色割合・
+   暗部割合・位置でスコアリング
+========================================================= */
+function detectPlates(srcCanvas){
+  var maxSide=900, scale=Math.min(1,maxSide/Math.max(srcCanvas.width,srcCanvas.height));
+  var W=Math.max(2,Math.round(srcCanvas.width*scale)), H=Math.max(2,Math.round(srcCanvas.height*scale));
+  var c=document.createElement("canvas"); c.width=W; c.height=H;
+  var ctx=c.getContext("2d",{willReadFrequently:true}); ctx.drawImage(srcCanvas,0,0,W,H);
+  var data=ctx.getImageData(0,0,W,H).data;
+  var N=W*H, plate=new Uint8Array(N), gray=new Float32Array(N);
+  for(var i=0;i<N;i++){
+    var r=data[i*4],g=data[i*4+1],b=data[i*4+2];
+    gray[i]=0.299*r+0.587*g+0.114*b;
+    var mx=Math.max(r,g,b), mn=Math.min(r,g,b), sat=mx? (mx-mn)/mx:0;
+    var isWhite = mx>=150 && sat<=0.24;
+    var isYellow=false;
+    if(mx>80 && sat>0.31){
+      var d=mx-mn, hue;
+      if(mx===r) hue=60*(((g-b)/d)%6); else if(mx===g) hue=60*((b-r)/d+2); else hue=60*((r-g)/d+4);
+      if(hue<0) hue+=360;
+      isYellow = hue>=30 && hue<=80;
+    }
+    plate[i]=(isWhite||isYellow)?1:0;
+  }
+  function morph(src,dilate){
+    var out=new Uint8Array(N);
+    for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+      var v=dilate?0:1;
+      for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){
+        var xx=x+dx,yy=y+dy;
+        var p=(xx<0||yy<0||xx>=W||yy>=H)?0:src[yy*W+xx];
+        if(dilate){ if(p){v=1;dy=2;break} } else { if(!p){v=0;dy=2;break} }
+      }
+      out[y*W+x]=v;
+    }
+    return out;
+  }
+  var closed=morph(morph(morph(morph(plate,true),true),false),false); // closing: 文字の穴を埋める
+  var cands=[];
+  [plate,closed].forEach(function(mask){ collectComponents(mask); });
+
+  function collectComponents(mask){
+    var seen=new Uint8Array(N), stack=new Int32Array(N);
+    for(var s=0;s<N;s++){
+      if(!mask[s]||seen[s]) continue;
+      var sp=0; stack[sp++]=s; seen[s]=1;
+      var count=0,minX=W,maxX=0,minY=H,maxY=0;
+      var tl=null,tr=null,br=null,bl=null,bestTL=1e18,bestTR=-1e18,bestBR=-1e18,bestBL=1e18;
+      while(sp>0){
+        var p=stack[--sp], px=p%W, py=(p/W)|0; count++;
+        if(px<minX)minX=px; if(px>maxX)maxX=px; if(py<minY)minY=py; if(py>maxY)maxY=py;
+        var sum=px+py, dif=px-py;
+        if(sum<bestTL){bestTL=sum;tl=[px,py]} if(sum>bestBR){bestBR=sum;br=[px,py]}
+        if(dif>bestTR){bestTR=dif;tr=[px,py]} if(dif<bestBL){bestBL=dif;bl=[px,py]}
+        if(px>0   &&mask[p-1]&&!seen[p-1]){seen[p-1]=1;stack[sp++]=p-1}
+        if(px<W-1 &&mask[p+1]&&!seen[p+1]){seen[p+1]=1;stack[sp++]=p+1}
+        if(py>0   &&mask[p-W]&&!seen[p-W]){seen[p-W]=1;stack[sp++]=p-W}
+        if(py<H-1 &&mask[p+W]&&!seen[p+W]){seen[p+W]=1;stack[sp++]=p+W}
+      }
+      var areaRatio=count/N;
+      if(areaRatio<0.0015||areaRatio>0.45) continue;
+      if(maxX-minX<20||maxY-minY<8) continue;
+      evaluate([tl,tr,br,bl],count);
+      evaluate([[minX,minY],[maxX,minY],[maxX,maxY],[minX,maxY]],count);
+    }
+  }
+  function quadArea(q){var a=0;for(var i=0;i<4;i++){var p=q[i],n=q[(i+1)%4];a+=p[0]*n[1]-n[0]*p[1]}return Math.abs(a/2)}
+  function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
+  function inQuad(x,y,q){
+    var inside=false;
+    for(var i=0,j=3;i<4;j=i++){
+      var xi=q[i][0],yi=q[i][1],xj=q[j][0],yj=q[j][1];
+      if(((yi>y)!==(yj>y)) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) inside=!inside;
+    }
+    return inside;
+  }
+  function evaluate(q,count){
+    var wid=(dist(q[0],q[1])+dist(q[3],q[2]))/2;
+    var hei=(dist(q[0],q[3])+dist(q[1],q[2]))/2;
+    if(hei<8||wid<20) return;
+    var aspect=wid/hei;
+    if(aspect<1.05||aspect>2.9) return;
+    var qa=quadArea(q); if(qa<=0) return;
+    var solidity=Math.min(1,count/qa);
+    if(solidity<0.45) return;
+    var minX=Math.max(0,Math.floor(Math.min(q[0][0],q[1][0],q[2][0],q[3][0])));
+    var maxX=Math.min(W-1,Math.ceil(Math.max(q[0][0],q[1][0],q[2][0],q[3][0])));
+    var minY=Math.max(0,Math.floor(Math.min(q[0][1],q[1][1],q[2][1],q[3][1])));
+    var maxY=Math.min(H-1,Math.ceil(Math.max(q[0][1],q[1][1],q[2][1],q[3][1])));
+    var step=Math.max(1,Math.round(Math.min(wid,hei)/40));
+    var tot=0,col=0,dark=0;
+    for(var y=minY;y<=maxY;y+=step)for(var x=minX;x<=maxX;x+=step){
+      if(!inQuad(x,y,q)) continue;
+      tot++; var idx=y*W+x;
+      if(plate[idx]) col++;
+      if(gray[idx]<150) dark++;
+    }
+    if(!tot) return;
+    var colfrac=col/tot, darkfrac=dark/tot;
+    if(colfrac<0.30) return;
+    if(darkfrac<0.015||darkfrac>0.50) return;
+    var cx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4/W;
+    var cy=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4/H;
+    var ar=qa/N, score=0;
+    score+=3.0*Math.max(0,1-Math.abs(aspect-2.0)/0.9);
+    score+=3.0*colfrac;
+    score+=darkfrac>0.02?1.5*Math.min(1,darkfrac/0.18):-1.0;
+    score+=1.0*solidity;
+    score+=0.8*Math.max(0,1-Math.abs(cx-0.5)*2);
+    score+=(cy>0.25&&cy<0.92)?0.8:-1.5;
+    score+=(ar>0.004&&ar<0.25)?0.7:0;
+    cands.push({score:score,aspect:aspect,colfrac:colfrac,darkfrac:darkfrac,cx:cx,cy:cy,
+      quad:q.map(function(p){return {x:p[0]/W,y:p[1]/H}})});
+  }
+  cands.sort(function(a,b){return b.score-a.score});
+  var uniq=[];
+  cands.forEach(function(cd){
+    if(uniq.some(function(u){return Math.abs(u.cx-cd.cx)<0.05&&Math.abs(u.cy-cd.cy)<0.05})) return;
+    uniq.push(cd);
+  });
+  return uniq.slice(0,5);
+}
+
+/* ---------- 状態と画面遷移 ---------- */
+var srcCanvas=null;          // 作業用原寸（最大2048）
+var plates=[];               // [{quad:[{x,y}x4] (0-1), colorOverride:null|"#rrggbb"}]
+var selected=0;
+var candidates=[];
+
+function showStep(n){
+  $("panelShoot").hidden=n!==1; $("panelEdit").hidden=n!==2; $("panelMask").hidden=n!==3;
+  [1,2,3].forEach(function(i){
+    $("step"+i).className="step"+(i===n?" on":i<n?" done":"");
+  });
+  window.scrollTo(0,0);
+}
+function loadSourceCanvas(c){
+  srcCanvas=c; plates=[]; selected=0;
+  runDetection();
+  showStep(2);
+  layoutStage();
+}
+function defaultQuad(cx,cy){
+  var w=0.34,h=w*srcCanvas.width/srcCanvas.height/2; // 縦横比2:1
+  cx=cx==null?0.5:cx; cy=cy==null?0.62:cy;
+  return [{x:cx-w/2,y:cy-h/2},{x:cx+w/2,y:cy-h/2},{x:cx+w/2,y:cy+h/2},{x:cx-w/2,y:cy+h/2}];
+}
+function runDetection(){
+  var t0=performance.now();
+  candidates=detectPlates(srcCanvas);
+  var ms=Math.round(performance.now()-t0);
+  var st=$("detectStatus");
+  if(candidates.length){
+    var best=candidates[0];
+    plates=[{quad:best.quad.map(function(p){return{x:p.x,y:p.y}}),colorOverride:null}];
+    selected=0;
+    var conf=best.score>=5.2;
+    st.innerHTML=(conf?'<b class="ok">プレート候補を見つけました。</b>':'<b class="warn">候補は出ましたが自信は低めです。</b>')
+      +" 四隅が合っているか確認してください（検出 "+ms+"ms）。ずれていたら黄色い丸をドラッグで直せます。";
+  }else{
+    plates=[{quad:defaultQuad(),colorOverride:null}]; selected=0;
+    st.innerHTML='<b class="warn">自動では見つかりませんでした。</b> 白いボディ・遠景・画面端で切れた写真では検出が落ちます。四角をプレートの位置へドラッグして、四隅を合わせてください。';
+  }
+  renderCandChips(); renderEditor();
+}
+function renderCandChips(){
+  var box=$("candChips"); box.innerHTML="";
+  if(candidates.length<2) return;
+  var lab=document.createElement("span"); lab.className="note"; lab.textContent="候補:";
+  lab.style.alignSelf="center"; box.appendChild(lab);
+  candidates.forEach(function(cd,i){
+    var b=document.createElement("button"); b.type="button"; b.className="chip";
+    b.textContent="候補"+(i+1)+"（点数 "+cd.score.toFixed(1)+"）";
+    b.onclick=function(){
+      if(!plates.length) plates=[{quad:null,colorOverride:null}];
+      plates[selected].quad=cd.quad.map(function(p){return{x:p.x,y:p.y}});
+      plates[selected].colorOverride=null;
+      renderEditor();
+    };
+    box.appendChild(b);
+  });
+}
+$("redetectBtn").onclick=function(){ runDetection(); };
+$("addPlateBtn").onclick=function(){
+  plates.push({quad:defaultQuad(0.5,0.45),colorOverride:null});
+  selected=plates.length-1; renderEditor();
+};
+$("delPlateBtn").onclick=function(){
+  if(plates.length<=1){ plates=[{quad:defaultQuad(),colorOverride:null}]; selected=0; }
+  else{ plates.splice(selected,1); selected=Math.max(0,selected-1); }
+  renderEditor();
+};
+$("backShootBtn").onclick=function(){ showStep(1); };
+$("restartBtn").onclick=function(){ showStep(1); };
+$("backEditBtn").onclick=function(){ showStep(2); layoutStage(); };
+
+/* ---------- 編集ステージ ---------- */
+function layoutStage(){
+  if(!srcCanvas) return;
+  var stage=$("stage"), ratio=srcCanvas.width/srcCanvas.height;
+  var maxW=stage.parentElement.clientWidth-28, maxH=Math.round(window.innerHeight*0.58);
+  var w=Math.min(maxW,Math.round(maxH*ratio));
+  stage.style.width=w+"px"; stage.style.height=Math.round(w/ratio)+"px";
+  var ec=$("editCanvas"); ec.width=srcCanvas.width; ec.height=srcCanvas.height;
+  ec.getContext("2d").drawImage(srcCanvas,0,0);
+  renderEditor();
+}
+window.addEventListener("resize",function(){ if(!$("panelEdit").hidden) layoutStage(); });
+
+function renderEditor(){
+  var stage=$("stage");
+  Array.prototype.slice.call(stage.querySelectorAll(".handle")).forEach(function(h){h.remove()});
+  var svg="";
+  plates.forEach(function(pl,pi){
+    var pts=pl.quad.map(function(p){return (p.x*100)+","+(p.y*100)}).join(" ");
+    var on=pi===selected;
+    svg+='<polygon points="'+pts+'" fill="'+(on?"rgba(247,201,72,.18)":"rgba(255,255,255,.12)")
+      +'" stroke="'+(on?"#f7c948":"rgba(255,255,255,.85)")+'" stroke-width="'+(on?0.7:0.45)+'"/>';
+  });
+  $("overlay").innerHTML=svg;
+  plates.forEach(function(pl,pi){
+    pl.quad.forEach(function(p,ci){
+      var h=document.createElement("div");
+      h.className="handle"+(pi===selected?"":" dim");
+      h.style.left=(p.x*100)+"%"; h.style.top=(p.y*100)+"%";
+      h.dataset.plate=pi; h.dataset.corner=ci;
+      h.setAttribute("role","button");
+      h.setAttribute("aria-label","プレート"+(pi+1)+"の角"+(ci+1));
+      stage.appendChild(h);
+    });
+  });
+}
+
+/* ドラッグ（四隅・全体移動）＋拡大鏡 */
+var drag=null;
+$("stage").addEventListener("pointerdown",function(e){
+  if(!srcCanvas) return;
+  var rect=$("stage").getBoundingClientRect();
+  var nx=(e.clientX-rect.left)/rect.width, ny=(e.clientY-rect.top)/rect.height;
+  var handle=e.target.closest?e.target.closest(".handle"):null;
+  if(handle){
+    selected=+handle.dataset.plate;
+    drag={type:"corner",plate:selected,corner:+handle.dataset.corner};
+  }else{
+    // 内側タップ: そのプレートを選択して全体移動
+    var hit=-1;
+    plates.forEach(function(pl,pi){ if(pointInQuad(nx,ny,pl.quad)) hit=pi; });
+    if(hit<0) return;
+    selected=hit;
+    drag={type:"move",plate:hit,lx:nx,ly:ny};
+  }
+  $("stage").setPointerCapture(e.pointerId);
+  renderEditor(); updateLoupe(e);
+  e.preventDefault();
+});
+$("stage").addEventListener("pointermove",function(e){
+  if(!drag) return;
+  var rect=$("stage").getBoundingClientRect();
+  var nx=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  var ny=Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height));
+  var pl=plates[drag.plate];
+  if(drag.type==="corner"){
+    pl.quad[drag.corner]={x:nx,y:ny};
+  }else{
+    var dx=nx-drag.lx, dy=ny-drag.ly; drag.lx=nx; drag.ly=ny;
+    pl.quad=pl.quad.map(function(p){
+      return {x:Math.max(0,Math.min(1,p.x+dx)),y:Math.max(0,Math.min(1,p.y+dy))};
+    });
+  }
+  renderEditor(); updateLoupe(e);
+});
+function endDrag(){ drag=null; $("loupe").style.display="none"; }
+$("stage").addEventListener("pointerup",endDrag);
+$("stage").addEventListener("pointercancel",endDrag);
+
+function updateLoupe(e){
+  if(!drag||drag.type!=="corner") return;
+  var loupe=$("loupe"), p=plates[drag.plate].quad[drag.corner];
+  var size=132;
+  loupe.style.display="block";
+  loupe.style.left=Math.max(6,Math.min(window.innerWidth-size-6,e.clientX-size/2))+"px";
+  loupe.style.top=Math.max(6,e.clientY-size-70)+"px";
+  var lc=$("loupeCanvas").getContext("2d");
+  var zoom=0.16; // 元画像の16%幅を表示
+  var sw=srcCanvas.width*zoom, sh=srcCanvas.height*zoom*(srcCanvas.width/srcCanvas.height)*(264/264);
+  sh=sw; // 正方形
+  lc.fillStyle="#000"; lc.fillRect(0,0,264,264);
+  lc.drawImage(srcCanvas,p.x*srcCanvas.width-sw/2,p.y*srcCanvas.height-sh/2,sw,sh,0,0,264,264);
+}
+function pointInQuad(x,y,q){
+  var inside=false;
+  for(var i=0,j=3;i<4;j=i++){
+    var xi=q[i].x,yi=q[i].y,xj=q[j].x,yj=q[j].y;
+    if(((yi>y)!==(yj>y)) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) inside=!inside;
+  }
+  return inside;
+}
+
+/* =========================================================
+   マスク処理: 周囲リングからボディ色をサンプリング（上/下で
+   グラデーション）→ 明度を落とした近似色で四角形を塗る
+   （白→薄いグレー、青→紺色）。ボディ色そのままだとプレートが
+   見えなくなるため同化させず、「プレートはあるが番号は読めない」
+   程度に留める
+========================================================= */
+var feather=18, expandPct=4, picking=false;
+
+function scaledQuad(quad,f){
+  var cx=0,cy=0; quad.forEach(function(p){cx+=p.x;cy+=p.y}); cx/=4; cy/=4;
+  return quad.map(function(p){return{x:cx+(p.x-cx)*f,y:cy+(p.y-cy)*f}});
+}
+function sampleBodyColors(quad){
+  // quad: 0-1座標。拡大リング（1.12〜1.45倍）内の画素を上半分/下半分で中央値
+  var W=srcCanvas.width,H=srcCanvas.height;
+  var ctx=srcCanvas.getContext("2d",{willReadFrequently:true});
+  var outer=scaledQuad(quad,1.45), inner=scaledQuad(quad,1.12);
+  var minX=Math.max(0,Math.floor(Math.min.apply(null,outer.map(function(p){return p.x}))*W));
+  var maxX=Math.min(W-1,Math.ceil(Math.max.apply(null,outer.map(function(p){return p.x}))*W));
+  var minY=Math.max(0,Math.floor(Math.min.apply(null,outer.map(function(p){return p.y}))*H));
+  var maxY=Math.min(H-1,Math.ceil(Math.max.apply(null,outer.map(function(p){return p.y}))*H));
+  if(maxX<=minX||maxY<=minY) return {top:[128,128,128],bottom:[110,110,110]};
+  var img=ctx.getImageData(minX,minY,maxX-minX+1,maxY-minY+1).data;
+  var cy=(quad[0].y+quad[1].y+quad[2].y+quad[3].y)/4;
+  var top=[[],[],[]], bot=[[],[],[]];
+  var step=Math.max(1,Math.round((maxX-minX)/90));
+  for(var y=minY;y<=maxY;y+=step)for(var x=minX;x<=maxX;x+=step){
+    var nx=x/W, ny=y/H;
+    if(!pointInQuad(nx,ny,outer)||pointInQuad(nx,ny,inner)) continue;
+    var idx=((y-minY)*(maxX-minX+1)+(x-minX))*4;
+    var dst=ny<cy?top:bot;
+    dst[0].push(img[idx]); dst[1].push(img[idx+1]); dst[2].push(img[idx+2]);
+  }
+  function median(arrs,fallback){
+    if(!arrs[0].length) return fallback;
+    return arrs.map(function(a){ a.sort(function(p,q){return p-q}); return a[a.length>>1]; });
+  }
+  var t=median(top,null), b=median(bot,null);
+  if(!t&&!b) return {top:[128,128,128],bottom:[110,110,110]};
+  if(!t) t=b; if(!b) b=t;
+  return {top:t,bottom:b};
+}
+function rgb(c){return "rgb("+c[0]+","+c[1]+","+c[2]+")"}
+function hexToRgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+function rgbToHex(c){return "#"+c.map(function(v){return ("0"+Math.round(v).toString(16)).slice(-2)}).join("")}
+
+/* 色の系統は保ちながら明度を落とす（白→薄いグレー、青→紺色）。
+   上下グラデーションの向きは保つ。スポイト・色指定の色も同じく落とす。
+   黒に近いボディだけは落とすと見えなくなるため、少しだけ上げる。 */
+function shiftedColors(colors){
+  var avg=[0,1,2].map(function(i){return (colors.top[i]+colors.bottom[i])/2});
+  var lum=0.299*avg[0]+0.587*avg[1]+0.114*avg[2];
+  var factor=lum>200?0.85:0.76; // 白は薄いグレー止まり、青は紺まで落とす
+  function shift(c){
+    return c.map(function(v){
+      return Math.round(lum<45? v+(255-v)*0.22 : v*factor);
+    });
+  }
+  return {top:shift(colors.top),bottom:shift(colors.bottom)};
+}
+function renderMasked(target){
+  var W=srcCanvas.width,H=srcCanvas.height;
+  target.width=W; target.height=H;
+  var ctx=target.getContext("2d");
+  ctx.drawImage(srcCanvas,0,0);
+  plates.forEach(function(pl){
+    var quad=scaledQuad(pl.quad,1+expandPct/100);
+    var baseColors=pl.colorOverride
+      ? {top:hexToRgb(pl.colorOverride),bottom:hexToRgb(pl.colorOverride)}
+      : sampleBodyColors(pl.quad);
+    var colors=shiftedColors(baseColors);
+    // マスク（白い四角形）を作り、縮小→拡大で境界をぼかす
+    var mask=document.createElement("canvas"); mask.width=W; mask.height=H;
+    var mctx=mask.getContext("2d");
+    mctx.fillStyle="#fff"; mctx.beginPath();
+    quad.forEach(function(p,i){ i?mctx.lineTo(p.x*W,p.y*H):mctx.moveTo(p.x*W,p.y*H); });
+    mctx.closePath(); mctx.fill();
+    if(feather>0){
+      var f=1/(1+feather/6); // feather 35 → 約1/6.8
+      var small=document.createElement("canvas");
+      small.width=Math.max(2,Math.round(W*f)); small.height=Math.max(2,Math.round(H*f));
+      var sctx=small.getContext("2d"); sctx.imageSmoothingEnabled=true;
+      sctx.drawImage(mask,0,0,small.width,small.height);
+      mctx.clearRect(0,0,W,H); mctx.imageSmoothingEnabled=true;
+      mctx.drawImage(small,0,0,W,H);
+    }
+    // グラデーション色をマスク形に切り抜く
+    var ys=quad.map(function(p){return p.y*H});
+    var grad=ctx.createLinearGradient(0,Math.min.apply(null,ys),0,Math.max.apply(null,ys));
+    grad.addColorStop(0,rgb(colors.top)); grad.addColorStop(1,rgb(colors.bottom));
+    var fill=document.createElement("canvas"); fill.width=W; fill.height=H;
+    var fctx=fill.getContext("2d");
+    fctx.fillStyle=grad; fctx.fillRect(0,0,W,H);
+    fctx.globalCompositeOperation="destination-in";
+    fctx.drawImage(mask,0,0);
+    ctx.drawImage(fill,0,0);
+    pl._sampled=baseColors;
+  });
+  // 色ピッカー表示を更新
+  var cur=plates[selected];
+  if(cur){
+    var c=cur.colorOverride?hexToRgb(cur.colorOverride)
+      :(cur._sampled?cur._sampled.top.map(function(v,i){return (v+cur._sampled.bottom[i])/2}):[136,136,136]);
+    $("colorInput").value=rgbToHex(c);
+  }
+}
+function refreshMask(){ renderMasked($("previewCanvas")); syncControlLabels(); }
+function syncControlLabels(){
+  $("featherVal").textContent=feather;
+  $("expandVal").textContent=(expandPct>0?"+":"")+expandPct+"%";
+}
+$("toMaskBtn").onclick=function(){ showStep(3); refreshMask(); };
+$("featherRange").addEventListener("input",function(){ feather=+this.value; refreshMask(); });
+$("expandRange").addEventListener("input",function(){ expandPct=+this.value; refreshMask(); });
+$("colorInput").addEventListener("input",function(){
+  if(plates[selected]) plates[selected].colorOverride=this.value;
+  refreshMask();
+  $("maskNote").textContent="選んだ色の明度を落とした近似色で塗っています。プレートの形は分かりますが、番号は読めません。";
+});
+$("autoColorBtn").onclick=function(){
+  plates.forEach(function(p){p.colorOverride=null}); refreshMask();
+  $("maskNote").textContent="自動のボディ色に戻しました。明度を落とした近似色で塗るので、プレートの形は分かりますが番号は読めません。";
+};
+$("eyedropBtn").onclick=function(){
+  picking=!picking;
+  $("previewCanvas").classList.toggle("pick",picking);
+  this.textContent=picking?"写真のボディ部分をタップ":"スポイトで拾う";
+};
+$("previewCanvas").addEventListener("pointerdown",function(e){
+  if(!picking) return;
+  var rect=this.getBoundingClientRect();
+  var x=Math.floor((e.clientX-rect.left)/rect.width*srcCanvas.width);
+  var y=Math.floor((e.clientY-rect.top)/rect.height*srcCanvas.height);
+  // 元画像から拾う（マスク済みプレビューから拾うと色が混ざるため）
+  var d=srcCanvas.getContext("2d",{willReadFrequently:true}).getImageData(
+    Math.max(0,Math.min(srcCanvas.width-1,x)),Math.max(0,Math.min(srcCanvas.height-1,y)),1,1).data;
+  if(plates[selected]) plates[selected].colorOverride=rgbToHex([d[0],d[1],d[2]]);
+  picking=false; this.classList.remove("pick"); $("eyedropBtn").textContent="スポイトで拾う";
+  refreshMask();
+  $("maskNote").textContent="拾ったボディ色の明度を落とした近似色で塗りました。プレートの形は分かりますが、番号は読めません。";
+});
+
+/* ---------- 保存・共有 ---------- */
+function maskedBlob(cb){
+  var out=document.createElement("canvas");
+  renderMasked(out);
+  out.toBlob(cb,"image/jpeg",0.92);
+}
+$("saveBtn").onclick=function(){
+  maskedBlob(function(blob){
+    if(!blob){ $("maskNote").textContent="保存用の画像を作れませんでした。"; return; }
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="car-plate-masked.jpg";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+    $("maskNote").textContent="JPEGを保存しました。番号が読めないか、保存した画像でも確認してください。";
+  });
+};
+$("shareBtn").onclick=function(){
+  maskedBlob(function(blob){
+    if(!blob) return;
+    var file=new File([blob],"car-plate-masked.jpg",{type:"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file]}).catch(function(){});
+    }else{
+      $("maskNote").textContent="このブラウザでは共有シートを開けません。「JPEGで保存」してから送ってください。";
+    }
+  });
+};
+
+/* ---------- 取説 ---------- */
+ANGLES.forEach(function(a){
+  var fig=document.createElement("figure");
+  fig.innerHTML='<svg viewBox="0 0 800 600" role="img" aria-label="'+a.label+'の見本">'+a.svg+'</svg>'
+    +"<figcaption>"+a.label+"</figcaption>";
+  $("manualAngles").appendChild(fig);
+});
+$("manualBtn").onclick=function(){
+  var dlg=$("manual");
+  dlg.showModal();
+  // 開くたびに読み始め（先頭）から表示する。
+  // 前回閉じたスクロール位置は保持せず、フォーカス移動（末尾の
+  // 「閉じる」ボタン等）で下へ飛ぶのも防ぐ。
+  dlg.scrollTop=0;
+  $("manualTitle").focus({preventScroll:true});
+  dlg.scrollTop=0;
+  requestAnimationFrame(function(){ dlg.scrollTop=0; });
+};
+$("manualClose").onclick=function(){ $("manual").close(); };
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
