@@ -237,8 +237,7 @@ dialog figcaption b{color:var(--ink)}
       </div>
     </div>
     <div class="chips" id="camChips" role="group" aria-label="撮影の向きとカメラ">
-      <button class="chip on" id="orientAuto" type="button">向き自動</button>
-      <button class="chip" id="orientPortrait" type="button">縦撮り</button>
+      <button class="chip on" id="orientPortrait" type="button">縦撮り</button>
       <button class="chip" id="orientLandscape" type="button">横撮り</button>
       <button class="chip" id="selfieBtn" type="button" aria-pressed="false">自撮り（インカメラ）</button>
     </div>
@@ -378,14 +377,17 @@ dialog figcaption b{color:var(--ink)}
     <li><b>大きく写す：</b>黄色い外形枠の8割くらいまでクルマを入れるのが目安です。ただし端が切れないよう、周りに少し余白を残してください。</li>
     <li><b>水平に保つ：</b>写真枠の下の水準器は左右と上下の両方の傾きを表示します。泡が中央の丸に入って緑になれば、左右・上下とも水平です。水準器そのものをタップするとON/OFFが切り替わります（「タップでセンサーON」と出ている時は、タップで許可してONになります）。三分割線の横線と地面が平行かも目安になります。</li>
     <li><b>アングル見本の合わせ方：</b>下のボタンで撮りたい向きを選び、自分の立つ位置を前後左右に動かして、クルマの輪郭を黄色い外形枠に、窓・ライト・プレートを白い細線の近くに寄せます。ぴったり合わなくても大丈夫です。だいたい重なれば十分です。</li>
-    <li><b>縦撮り・横撮り：</b>撮影枠は「向き自動」で端末の向きに合います。「縦撮り」「横撮り」ボタンで固定もできます。保存される写真も選んだ向き（縦3:4／横4:3）になります。</li>
+    <li><b>縦撮り・横撮り：</b>「縦撮り」「横撮り」ボタンで選びます。保存される写真も選んだ向き（縦3:4／横4:3）になります。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図で、アングル見本も縦用と横用で別になっています。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。真横の全身は縦に不向きなので、縦の見本には入れていません。</li>
     <li><b>自撮り：</b>「自撮り（インカメラ）」をONにするとインカメラに切り替わり、クルマと一緒に撮れます。保存は見た目通りの鏡像です。</li>
     <li><b>光に注意：</b>強い逆光や、プレートが影に入る位置は避けると、後の検出が当たりやすくなります。</li>
   </ul>
 
   <figure>
-    <div class="angle-examples" id="manualAngles"></div>
-    <figcaption><b>アングル見本は5種類。</b>斜め前45°・正面・真横・リア3/4・真後ろ。真横ではプレートは写りません。</figcaption>
+    <p><b>縦撮りの見本（4種類）</b></p>
+    <div class="angle-examples" id="manualAnglesPortrait"></div>
+    <p><b>横撮りの見本（5種類）</b></p>
+    <div class="angle-examples" id="manualAnglesLandscape"></div>
+    <figcaption>縦は斜め前・正面・リア斜め・真後ろ、横は斜め前45°・正面・真横・リア3/4・真後ろ。真横ではプレートは写りません。</figcaption>
   </figure>
 
   <h3><span class="no">2</span>ナンバープレートを消す（マスク処理）</h3>
@@ -539,8 +541,12 @@ if(/Line\//i.test(navigator.userAgent)){
   $("lineOpen").href="?openExternalBrowser=1";
 }
 
-/* ---------- アングル見本シルエット ---------- */
-var ANGLES=[
+/* ---------- アングル見本シルエット ----------
+   横撮りと縦撮りでは構図が別物。横は車体の横の流れ（7:3・真横）を見せ、
+   縦は空（上）・クルマ（中〜下）・路面（下）の縦の層と、フロントを手前に
+   大きく置いて車体を奥へ斜めに逃がす遠近で作る。真横の全身は縦に不向き
+   なので、縦の見本には入れない */
+var ANGLES_LANDSCAPE=[
  {id:"front45",label:"斜め前45°",tip:"斜め前45°：左にフロント（ライトとプレート）、右へ横が伸びる定番のアングル",
   svg:'<path d="M105 482 L112 368 L142 338 L305 320 L390 235 L568 235 L642 320 L700 350 L712 482"/><path class="thin" d="M305 320 L305 482"/><path class="thin" d="M142 338 L305 320"/><path class="thin" d="M305 320 L385 252 L470 252 L470 322"/><path class="thin" d="M470 252 L560 252 L622 322 L470 322"/><path class="thin" d="M525 322 L525 482"/><rect class="thin" x="128" y="378" width="72" height="34" rx="10"/><rect class="thin" x="222" y="372" width="66" height="34" rx="10"/><rect class="thin" x="168" y="428" width="96" height="50" rx="5"/><ellipse cx="425" cy="482" rx="34" ry="52"/><ellipse cx="640" cy="482" rx="40" ry="52"/><ellipse class="thin" cx="425" cy="482" rx="16" ry="26"/><ellipse class="thin" cx="640" cy="482" rx="19" ry="26"/><text x="205" y="305" font-size="34" font-weight="700" fill="#ffffff" text-anchor="middle">前</text>'},
  {id:"front",label:"正面",tip:"正面：左右対称に。プレートは中央に来ます",
@@ -552,23 +558,38 @@ var ANGLES=[
  {id:"rear",label:"真後ろ",tip:"真後ろ：プレートは中央付近。大きく写すと検出が当たります",
   svg:'<path d="M140 480 L155 370 L245 340 L300 240 L500 240 L555 340 L645 370 L660 480"/><path class="thin" d="M318 340 L345 263 L455 263 L482 340"/><rect class="thin" x="165" y="386" width="470" height="32" rx="10"/><circle cx="215" cy="482" r="46"/><circle cx="585" cy="482" r="46"/><rect class="thin" x="335" y="432" width="130" height="56" rx="6"/><ellipse class="thin" cx="502" cy="494" rx="18" ry="10"/><text x="400" y="220" font-size="34" font-weight="700" fill="#ffffff" text-anchor="middle">後ろ</text>'}
 ];
+var ANGLES_PORTRAIT=[
+ {id:"front45",label:"斜め前",tip:"斜め前・縦：低く構え、フロントを手前に大きく、車体は奥へ斜めに。空は上、路面の線は下から",
+  svg:'<path class="thin" d="M0 505 L600 505"/><path class="thin" d="M35 795 L205 615 M565 795 L445 600"/><path d="M50 660 L60 475 L95 432 L290 408 L360 305 L475 305 L530 380 L552 405 L555 600 L300 640 L50 660"/><path class="thin" d="M290 408 L290 640"/><path class="thin" d="M95 432 L290 408"/><path class="thin" d="M290 408 L355 325 L425 325 L425 400"/><path class="thin" d="M425 325 L468 325 L512 385 L425 398"/><rect class="thin" x="75" y="485" width="78" height="38" rx="10"/><rect class="thin" x="188" y="478" width="76" height="38" rx="10"/><rect class="thin" x="138" y="558" width="104" height="56" rx="5"/><ellipse cx="345" cy="640" rx="38" ry="58"/><ellipse cx="508" cy="600" rx="26" ry="42"/><ellipse class="thin" cx="345" cy="640" rx="18" ry="30"/><ellipse class="thin" cx="508" cy="600" rx="12" ry="21"/><text x="172" y="392" font-size="36" font-weight="700" fill="#ffffff" text-anchor="middle">前</text><text x="300" y="120" font-size="30" font-weight="700" fill="rgba(255,255,255,.65)" text-anchor="middle">空</text><text x="300" y="765" font-size="30" font-weight="700" fill="rgba(255,255,255,.65)" text-anchor="middle">路面</text>'},
+ {id:"front",label:"正面",tip:"正面・縦：左右対称に低く。空を上に、路面を下に残すと縦が活きます",
+  svg:'<path class="thin" d="M0 545 L600 545"/><path class="thin" d="M30 795 L150 660 M570 795 L450 660"/><path d="M75 640 L90 470 L165 430 L205 315 L395 315 L435 430 L510 470 L525 640"/><path class="thin" d="M228 430 L248 340 L352 340 L372 430"/><rect class="thin" x="105" y="488" width="92" height="38" rx="10"/><rect class="thin" x="403" y="488" width="92" height="38" rx="10"/><rect class="thin" x="222" y="482" width="156" height="46" rx="8"/><rect class="thin" x="238" y="548" width="124" height="56" rx="6"/><circle cx="150" cy="645" r="48"/><circle cx="450" cy="645" r="48"/><text x="300" y="278" font-size="36" font-weight="700" fill="#ffffff" text-anchor="middle">前</text><text x="300" y="120" font-size="30" font-weight="700" fill="rgba(255,255,255,.65)" text-anchor="middle">空</text><text x="300" y="765" font-size="30" font-weight="700" fill="rgba(255,255,255,.65)" text-anchor="middle">路面</text>'},
+ {id:"rear34",label:"リア斜め",tip:"リア斜め・縦：リアを手前に大きく、車体は奥へ斜めに。空は上、路面の線は下から",
+  svg:'<path class="thin" d="M0 505 L600 505"/><path class="thin" d="M565 795 L395 615 M35 795 L155 600"/><path d="M550 660 L540 475 L505 432 L310 408 L240 305 L125 305 L70 380 L48 405 L45 600 L300 640 L550 660"/><path class="thin" d="M310 408 L310 640"/><path class="thin" d="M505 432 L310 408"/><path class="thin" d="M310 408 L245 325 L175 325 L175 400"/><path class="thin" d="M175 325 L132 325 L88 385 L175 398"/><rect class="thin" x="335" y="478" width="190" height="34" rx="10"/><rect class="thin" x="358" y="558" width="104" height="56" rx="5"/><ellipse cx="255" cy="640" rx="38" ry="58"/><ellipse cx="92" cy="600" rx="26" ry="42"/><ellipse class="thin" cx="255" cy="640" rx="18" ry="30"/><ellipse class="thin" cx="92" cy="600" rx="12" ry="21"/><text x="428" y="392" font-size="36" font-weight="700" fill="#ffffff" text-anchor="middle">後ろ</text><text x="300" y="120" font-size="30" font-weight="700" fill="rgba(255,255,255,.65)" text-anchor="middle">空</text><text x="300" y="765" font-size="30" font-weight="700" fill="rgba(255,255,255,.65)" text-anchor="middle">路面</text>'},
+ {id:"rear",label:"真後ろ",tip:"真後ろ・縦：左右対称に低く。テールランプを横一文字に、空と路面で挟みます",
+  svg:'<path class="thin" d="M0 545 L600 545"/><path class="thin" d="M30 795 L150 660 M570 795 L450 660"/><path d="M75 640 L90 475 L165 435 L205 320 L395 320 L435 435 L510 475 L525 640"/><path class="thin" d="M228 435 L248 345 L352 345 L372 435"/><rect class="thin" x="100" y="488" width="400" height="34" rx="10"/><rect class="thin" x="238" y="548" width="124" height="56" rx="6"/><circle cx="150" cy="645" r="48"/><circle cx="450" cy="645" r="48"/><text x="300" y="283" font-size="36" font-weight="700" fill="#ffffff" text-anchor="middle">後ろ</text><text x="300" y="120" font-size="30" font-weight="700" fill="rgba(255,255,255,.65)" text-anchor="middle">空</text><text x="300" y="765" font-size="30" font-weight="700" fill="rgba(255,255,255,.65)" text-anchor="middle">路面</text>'}
+];
 var angle="front45";
-ANGLES.forEach(function(a){
-  var b=document.createElement("button"); b.type="button"; b.className="chip"+(a.id===angle?" on":"");
-  b.textContent=a.label; b.dataset.id=a.id;
-  b.onclick=function(){ angle=a.id;
-    Array.prototype.forEach.call($("angleChips").children,function(c){c.classList.toggle("on",c.dataset.id===angle)});
-    drawSilhouette(); };
-  $("angleChips").appendChild(b);
-});
+function currentAngles(){ return isPortrait() ? ANGLES_PORTRAIT : ANGLES_LANDSCAPE; }
+function buildAngleChips(){
+  var box=$("angleChips"); box.innerHTML="";
+  if(!currentAngles().some(function(a){return a.id===angle})) angle="front45";
+  currentAngles().forEach(function(a){
+    var b=document.createElement("button"); b.type="button"; b.className="chip"+(a.id===angle?" on":"");
+    b.textContent=a.label; b.dataset.id=a.id;
+    b.onclick=function(){ angle=a.id;
+      Array.prototype.forEach.call(box.children,function(c){c.classList.toggle("on",c.dataset.id===angle)});
+      drawSilhouette(); };
+    box.appendChild(b);
+  });
+}
 function drawSilhouette(){
-  var a=ANGLES.filter(function(x){return x.id===angle})[0];
+  var a=currentAngles().filter(function(x){return x.id===angle})[0]||currentAngles()[0];
   var sil=$("silhouette");
-  /* 縦撮り枠では見本を縦の座標系に置き、クルマ全体が切れずに収まるようにする */
   sil.setAttribute("viewBox", isPortrait() ? "0 0 600 800" : "0 0 800 600");
   sil.innerHTML=a.svg;
   $("guideMsg").textContent=a.tip;
 }
+buildAngleChips();
 drawSilhouette();
 
 /* ---------- 水準器（写真枠の下・デフォルトON・水準器そのものをタップで切替） ----------
@@ -663,40 +684,29 @@ if(levelNeedsPermission){
 
 /* ---------- カメラ（縦撮り／横撮り・インカメラ自撮り対応） ---------- */
 var stream=null;
-var orientMode="auto";      /* auto | portrait | landscape */
+var orientMode="portrait";  /* portrait | landscape（自動はなし。ボタンで選ぶ） */
 var selfie=false;           /* インカメラ */
-function isPortrait(){
-  if(orientMode==="portrait") return true;
-  if(orientMode==="landscape") return false;
-  return window.innerHeight>=window.innerWidth;
-}
+function isPortrait(){ return orientMode!=="landscape"; }
 function updateOrientUI(){
   $("viewport").classList.toggle("portrait",isPortrait());
   $("viewport").classList.toggle("selfie",selfie);
-  $("orientAuto").classList.toggle("on",orientMode==="auto");
-  $("orientPortrait").classList.toggle("on",orientMode==="portrait");
-  $("orientLandscape").classList.toggle("on",orientMode==="landscape");
+  $("orientPortrait").classList.toggle("on",isPortrait());
+  $("orientLandscape").classList.toggle("on",!isPortrait());
   $("selfieBtn").classList.toggle("on",selfie);
   $("selfieBtn").setAttribute("aria-pressed",selfie?"true":"false");
+  buildAngleChips();        /* 縦と横でアングル見本の組が変わる */
   drawSilhouette();
 }
 function setOrient(mode){
   orientMode=mode; updateOrientUI();
   if(stream) startCamera();   /* 向きに合った解像度で取り直す */
 }
-$("orientAuto").onclick=function(){ setOrient("auto"); };
 $("orientPortrait").onclick=function(){ setOrient("portrait"); };
 $("orientLandscape").onclick=function(){ setOrient("landscape"); };
 $("selfieBtn").onclick=function(){
   selfie=!selfie; updateOrientUI();
   if(stream) startCamera();
 };
-var resizeTimer=null;
-window.addEventListener("resize",function(){
-  if(orientMode!=="auto") return;
-  clearTimeout(resizeTimer);
-  resizeTimer=setTimeout(updateOrientUI,150);
-});
 function startCamera(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     $("shootNote").textContent="このブラウザではカメラを直接起動できません。「写真を選ぶ」を使ってください。";
@@ -1242,11 +1252,17 @@ $("shareBtn").onclick=function(){
 };
 
 /* ---------- 取説 ---------- */
-ANGLES.forEach(function(a){
+ANGLES_PORTRAIT.forEach(function(a){
   var fig=document.createElement("figure");
-  fig.innerHTML='<svg viewBox="0 0 800 600" role="img" aria-label="'+a.label+'の見本">'+a.svg+'</svg>'
+  fig.innerHTML='<svg viewBox="0 0 600 800" role="img" aria-label="縦撮り・'+a.label+'の見本">'+a.svg+'</svg>'
     +"<figcaption>"+a.label+"</figcaption>";
-  $("manualAngles").appendChild(fig);
+  $("manualAnglesPortrait").appendChild(fig);
+});
+ANGLES_LANDSCAPE.forEach(function(a){
+  var fig=document.createElement("figure");
+  fig.innerHTML='<svg viewBox="0 0 800 600" role="img" aria-label="横撮り・'+a.label+'の見本">'+a.svg+'</svg>'
+    +"<figcaption>"+a.label+"</figcaption>";
+  $("manualAnglesLandscape").appendChild(fig);
 });
 $("manualBtn").onclick=function(){
   var dlg=$("manual");
