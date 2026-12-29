@@ -606,7 +606,7 @@ $("cameraBtn").onclick=startCamera;
 function stopCamera(){
   if(stream){ stream.getTracks().forEach(function(t){t.stop()}); stream=null; }
   $("viewport").classList.remove("live");
-  $("cameraBtn").hidden=false; $("shutterBtn").hidden=true; drawSilhouette();
+  $("cameraBtn").hidden=false; $("shutterBtn").hidden=true;
 }
 $("shutterBtn").onclick=function(){
   var v=$("video"); if(!v.videoWidth) return;
