@@ -208,7 +208,7 @@ dialog figcaption b{color:var(--ink)}
 
   <!-- STEP 1 -->
   <section class="panel" id="panelShoot">
-    <h2>クルマを撮る</h2>
+    <h2>クルマを撮る <span class="note">v12-29c</span></h2>
     <div class="viewport" id="viewport">
       <video id="video" playsinline muted></video>
       <div class="thirds" aria-hidden="true"></div>
@@ -609,7 +609,13 @@ function stopCamera(){
   $("viewport").classList.remove("live");
   $("cameraBtn").hidden=false; $("shutterBtn").hidden=true;
 }
-$("shutterBtn").onclick=function(){
+window.addEventListener("error",function(e){
+  var n=$("shootNote"); if(n) n.textContent="エラー: "+(e.message||"不明")+"（この文をそのまま送ってください）";
+});
+$("shutterBtn").onclick=function(){ try{ shutter(); }catch(err){
+  $("shootNote").textContent="撮影エラー: "+err.message+"（この文をそのまま送ってください）";
+} };
+function shutter(){
   var v=$("video"); if(!v.videoWidth) return;
   /* 枠の比率（縦3:4／横4:3）で中央を切り取る。センサーの向きが
      枠と食い違っても、保存写真は選んだ向きで出る */
