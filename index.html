@@ -41,7 +41,11 @@ button.small{min-height:40px; padding:8px 14px; font-size:.9rem; border-radius:1
 .wrap{max-width:880px; margin:0 auto; padding:10px 12px; height:100dvh;
   display:flex; flex-direction:column}
 .panel{flex:1; min-height:0; overflow-y:auto}
-#panelShoot{overflow:hidden; display:flex; flex-direction:column}
+#panelShoot{overflow:hidden; display:flex; flex-direction:column; padding:10px}
+#panelShoot h2{font-size:.95rem; margin:0 0 6px}
+#panelShoot p.note{margin:4px 0 0; font-size:.78rem; line-height:1.4}
+.topbar{margin-bottom:6px}
+.step{padding:6px 2px}
 .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
 .steps{display:flex; gap:6px; flex:1}
 .step{flex:1; text-align:center; font-size:.82rem; font-weight:700; color:var(--sub);
@@ -59,9 +63,9 @@ p.note{color:var(--sub); font-size:.88rem; line-height:1.6; margin:8px 0}
 /* ---- shooting ---- */
 /* 撮影枠は横撮り（4:3・初期値）と縦撮り（3:4）の両対応。ボタンで選ぶ。
    高さ上限を超えないよう幅も連動させる */
-.viewport{position:relative; width:min(100%,calc(58dvh * 4 / 3)); aspect-ratio:4/3; margin:0 auto;
+.viewport{position:relative; width:min(100%,calc((100dvh - 300px) * 4 / 3)); aspect-ratio:4/3; margin:0 auto;
   background:var(--stage); border-radius:14px; overflow:hidden; touch-action:none}
-.viewport.portrait{width:min(100%,calc(58dvh * 3 / 4)); aspect-ratio:3/4}
+.viewport.portrait{width:min(100%,calc((100dvh - 300px) * 3 / 4)); aspect-ratio:3/4}
 .viewport video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none}
 .viewport.selfie video{transform:scaleX(-1)}
 @media (orientation:landscape) and (max-height:560px){
@@ -200,7 +204,7 @@ dialog figcaption b{color:var(--ink)}
 .maskinfo .mi-warn{font-size:28px; font-weight:600; fill:#f2e7c9}
 .maskinfo .mi-fallback{font-size:29px; font-weight:800; fill:#f7c948}
 @media (max-width:520px){ .ctrl label{flex-basis:96px} }
-/* ---- 横撮りモード（2026-12-31 v12-31h） ----
+/* ---- 横撮りモード（2026-12-31 v12-31i） ----
    端末の自動回転に頼らない。撮影枠は縦撮りとまったく同じ大きさのまま、
    見出し・注記を畳み、操作は枠の下の1段にまとめて1画面に収める。
    ボタン・文字は横書きを90度回し、スマホを横に持って読める形にする */
@@ -212,7 +216,7 @@ dialog figcaption b{color:var(--ink)}
   body.mode-landscape #panelShoot{padding:8px; display:grid; grid-template-columns:1fr 1fr;
     grid-template-areas:"view view" "controls buttons"; column-gap:8px}
   body.mode-landscape #panelShoot h2{display:none}
-  body.mode-landscape #panelShoot .viewport{grid-area:view; width:min(100%,calc(58dvh * 3 / 4)); aspect-ratio:3/4}
+  body.mode-landscape #panelShoot .viewport{grid-area:view; width:min(100%,calc((100dvh - 300px) * 3 / 4)); aspect-ratio:3/4}
   body.mode-landscape #panelShoot .cam-controls{grid-area:controls; margin-top:8px; gap:6px}
   body.mode-landscape #panelShoot .cam-btns{flex-direction:row; gap:6px}
   body.mode-landscape #panelShoot .orient-row{flex-direction:column; gap:6px}
@@ -247,7 +251,7 @@ dialog figcaption b{color:var(--ink)}
 
   <!-- STEP 1 -->
   <section class="panel" id="panelShoot">
-    <h2>クルマを撮る <span class="note">v12-31h</span></h2>
+    <h2>クルマを撮る <span class="note">v12-31i</span></h2>
     <div class="viewport portrait" id="viewport">
       <video id="video" playsinline muted></video>
       <div class="thirds" aria-hidden="true"></div>
