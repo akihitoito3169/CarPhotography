@@ -11,19 +11,19 @@
 <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
 <link rel="manifest" href="./manifest.json">
 <meta name="apple-mobile-web-app-title" content="クルマ撮影">
-<meta name="theme-color" content="#10151d">
+<meta name="theme-color" content="#31353b">
 <title>クルマ撮影アプリ</title>
 <style>
 :root{
-  --bg:#eef0f3; --panel:#ffffff; --ink:#161a20; --sub:#5b6470; --line:#d8dde4;
+  --bg:#b7bbc0; --panel:#d8dbde; --ink:#1b1e22; --sub:#494f56; --line:#a3a8ae;
   --accent:#b77900; --accent-bg:#f7c948; --accent-ink:#241a00;
-  --stage:#20262e; --ok:#137a3f; --warn:#a3540a; --danger:#b3261e;
-  --chip:#e6eaef; --radius:16px;
+  --stage:#262a2f; --ok:#137a3f; --warn:#a3540a; --danger:#b3261e;
+  --chip:#c4c8cd; --radius:16px;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#101318; --panel:#1a1f26; --ink:#eef1f5; --sub:#9aa5b1; --line:#2c333d;
-    --accent:#f7c948; --accent-bg:#f7c948; --accent-ink:#241a00; --stage:#05070a;
-    --ok:#4cc38a; --warn:#f0a35e; --danger:#ff8a80; --chip:#262d37; }
+  :root{ --bg:#31353b; --panel:#42474e; --ink:#f2f3f5; --sub:#c3c9d0; --line:#5b626b;
+    --accent:#f7c948; --accent-bg:#f7c948; --accent-ink:#241a00; --stage:#141619;
+    --ok:#4cc38a; --warn:#f0a35e; --danger:#ff8a80; --chip:#545b63; }
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -188,6 +188,28 @@ dialog figcaption b{color:var(--ink)}
 .maskinfo .mi-warn{font-size:28px; font-weight:600; fill:#f2e7c9}
 .maskinfo .mi-fallback{font-size:29px; font-weight:800; fill:#f7c948}
 @media (max-width:520px){ .ctrl label{flex-basis:96px} }
+/* ---- 横撮りモード（2026-12-31） ----
+   端末の自動回転に頼らない。縦画面のまま、枠の幅は変えず、
+   ボタン・テキストだけ横向き（縦書き）にしてスマホを横に持って読める形にする。
+   自撮り（インカメラ）は縦撮り・横撮りのどちらでも切り替えられる */
+@media (orientation:portrait){
+  body.mode-landscape .topbar .step,
+  body.mode-landscape #manualBtn,
+  body.mode-landscape #panelShoot h2,
+  body.mode-landscape #panelShoot .chip,
+  body.mode-landscape #panelShoot .btnrow>*,
+  body.mode-landscape #panelShoot #shootNote{writing-mode:vertical-rl}
+  body.mode-landscape #panelShoot .viewport{width:min(100%,calc(62vh * 3 / 4))}
+  body.mode-landscape #panelShoot .cam-btns{flex-direction:row}
+  body.mode-landscape #panelShoot .orient-row{flex-direction:column}
+  body.mode-landscape #panelShoot .chip{min-height:104px; padding:14px 10px}
+  body.mode-landscape #panelShoot #selfieBtn{align-self:stretch}
+  body.mode-landscape #panelShoot .level{transform:rotate(90deg)}
+  body.mode-landscape #panelShoot .level-deg{writing-mode:vertical-rl; justify-content:center}
+  body.mode-landscape #panelShoot .btnrow>*{min-height:132px}
+  body.mode-landscape #panelShoot #shootNote{max-height:180px; margin:10px auto 0}
+}
+
 /* ---- 横向き前提レイアウト（2026-12-31） ----
    横撮りはスマホを横向きに持つ前提。横向き時は枠・写真を左に大きく、
    操作は右列へ。縦持ち時は従来レイアウトのまま */
@@ -253,16 +275,16 @@ dialog figcaption b{color:var(--ink)}
 
   <!-- STEP 1 -->
   <section class="panel" id="panelShoot">
-    <h2>クルマを撮る <span class="note">v12-31a</span></h2>
-    <div class="viewport" id="viewport">
+    <h2>クルマを撮る <span class="note">v12-31b</span></h2>
+    <div class="viewport portrait" id="viewport">
       <video id="video" playsinline muted></video>
       <div class="thirds" aria-hidden="true"></div>
     </div>
     <div class="cam-controls">
       <div class="cam-btns" id="camChips" role="group" aria-label="撮影の向きとカメラ">
         <div class="chips orient-row">
-          <button class="chip on" id="orientLandscape" type="button">横撮り</button>
-          <button class="chip" id="orientPortrait" type="button">縦撮り</button>
+          <button class="chip" id="orientLandscape" type="button">横撮り</button>
+          <button class="chip on" id="orientPortrait" type="button">縦撮り</button>
         </div>
         <button class="chip" id="selfieBtn" type="button" aria-pressed="false">自撮り（インカメラ）</button>
       </div>
@@ -358,7 +380,7 @@ dialog figcaption b{color:var(--ink)}
     <li><b>大きく写す：</b>画面の8割くらいまでクルマを入れるのが目安です。ただし端が切れないよう、周りに少し余白を残してください。</li>
     <li><b>三分割線：</b>撮影枠の白い格子は三分割の基準線です。クルマや地平線を線や交点に寄せると構図が安定します。基準線は画面表示だけで、保存される写真には写りません。</li>
     <li><b>水平に保つ：</b>撮影ボタンの右の水準器は左右と上下の両方の傾きを表示します。泡が中央の丸に入って緑になれば、左右・上下とも水平です。水準器そのものをタップするとON/OFFが切り替わります（「タップでセンサーON」と出ている時は、タップで許可してONになります）。三分割線の横線と地面が平行かも目安になります。</li>
-    <li><b>横撮り・縦撮り：</b>「横撮り」「縦撮り」ボタンで選びます（最初は横撮り）。保存される写真も選んだ向き（横4:3／縦3:4）になります。横撮りはスマホを横向きに持って撮る前提で、横向きにすると枠が大きく、ボタンは右側に並びます。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図です。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。</li>
+    <li><b>横撮り・縦撮り：</b>「横撮り」「縦撮り」ボタンで選びます（最初は縦撮り）。保存される写真も選んだ向き（横4:3／縦3:4）になります。横撮りを選ぶと、枠の大きさはそのままでボタンや文字が横向きに変わるので、スマホを横に持って撮れます（端末の自動回転は不要です）。自撮り（インカメラ）は縦撮り・横撮りのどちらでも使えます。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図です。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。</li>
     <li><b>自撮り：</b>「自撮り（インカメラ）」をONにするとインカメラに切り替わり、クルマと一緒に撮れます。保存は見た目通りの鏡像です。</li>
     <li><b>光に注意：</b>強い逆光や、プレートが影に入る位置は避けると、後の検出が当たりやすくなります。</li>
   </ul>
@@ -606,11 +628,12 @@ if(levelNeedsPermission){
 
 /* ---------- カメラ（縦撮り／横撮り・インカメラ自撮り対応） ---------- */
 var stream=null;
-var orientMode="landscape"; /* landscape | portrait（自動はなし。初期値は横撮り） */
+var orientMode="portrait"; /* landscape | portrait（自動はなし。初期値は縦撮り） */
 var selfie=false;           /* インカメラ */
 function isPortrait(){ return orientMode!=="landscape"; }
 function updateOrientUI(){
   $("viewport").classList.toggle("portrait",isPortrait());
+  document.body.classList.toggle("mode-landscape",!isPortrait());
   $("viewport").classList.toggle("selfie",selfie);
   $("orientPortrait").classList.toggle("on",isPortrait());
   $("orientLandscape").classList.toggle("on",!isPortrait());
