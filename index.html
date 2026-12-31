@@ -188,73 +188,33 @@ dialog figcaption b{color:var(--ink)}
 .maskinfo .mi-warn{font-size:28px; font-weight:600; fill:#f2e7c9}
 .maskinfo .mi-fallback{font-size:29px; font-weight:800; fill:#f7c948}
 @media (max-width:520px){ .ctrl label{flex-basis:96px} }
-/* ---- 横撮りモード（2026-12-31） ----
-   端末の自動回転に頼らない。縦画面のまま、枠の幅は変えず、
-   ボタン・テキストだけ横向き（縦書き）にしてスマホを横に持って読める形にする。
-   自撮り（インカメラ）は縦撮り・横撮りのどちらでも切り替えられる */
+/* ---- 横撮りモード（2026-12-31 v12-31e） ----
+   端末の自動回転に頼らない。撮影枠は縦撮りとまったく同じ大きさのまま、
+   見出し・注記を畳み、操作は枠の下の1段にまとめて1画面に収める。
+   ボタン・文字は横書きを90度回し、スマホを横に持って読める形にする */
 @media (orientation:portrait){
+  body.mode-landscape .wrap{padding:6px 8px 8px}
+  body.mode-landscape .topbar{margin-bottom:5px}
   body.mode-landscape .topbar .step,
-  body.mode-landscape #manualBtn,
-  body.mode-landscape #panelShoot h2,
-  body.mode-landscape #panelShoot .chip,
-  body.mode-landscape #panelShoot .btnrow>*,
-  body.mode-landscape #panelShoot #shootNote{writing-mode:vertical-rl}
-  body.mode-landscape #panelShoot .viewport{width:min(100%,calc(62vh * 3 / 4))}
-  body.mode-landscape #panelShoot .cam-btns{flex-direction:row}
-  body.mode-landscape #panelShoot .orient-row{flex-direction:column}
-  body.mode-landscape #panelShoot .chip{min-height:104px; padding:14px 10px}
-  body.mode-landscape #panelShoot #selfieBtn{align-self:stretch}
-  body.mode-landscape #panelShoot .level{transform:rotate(90deg)}
-  body.mode-landscape #panelShoot .level-deg{writing-mode:vertical-rl; justify-content:center}
-  body.mode-landscape #panelShoot .btnrow>*{min-height:132px}
-  body.mode-landscape #panelShoot #shootNote{max-height:180px; margin:10px auto 0}
+  body.mode-landscape #manualBtn{writing-mode:sideways-rl; height:58px; padding:4px 2px; font-size:.72rem}
+  body.mode-landscape #panelShoot{padding:8px; display:grid; grid-template-columns:1fr 1fr;
+    grid-template-areas:"view view" "controls buttons"; column-gap:8px}
+  body.mode-landscape #panelShoot h2{display:none}
+  body.mode-landscape #panelShoot .viewport{grid-area:view; width:min(100%,calc(62vh * 3 / 4)); aspect-ratio:3/4}
+  body.mode-landscape #panelShoot .cam-controls{grid-area:controls; margin-top:8px; gap:6px}
+  body.mode-landscape #panelShoot .cam-btns{flex-direction:row; gap:6px}
+  body.mode-landscape #panelShoot .orient-row{flex-direction:column; gap:6px}
+  body.mode-landscape #panelShoot .chip{writing-mode:sideways-rl; min-height:62px; padding:8px 6px; font-size:.88rem}
+  body.mode-landscape #panelShoot #selfieBtn{align-self:stretch; white-space:normal}
+  body.mode-landscape #panelShoot .level-col{flex:0 0 96px; min-width:96px}
+  body.mode-landscape #panelShoot .level{min-height:96px}
+  body.mode-landscape #panelShoot .level-hint{writing-mode:sideways-rl; white-space:normal; font-size:.62rem}
+  body.mode-landscape #panelShoot .level-state{writing-mode:sideways-rl}
+  body.mode-landscape #panelShoot .level-deg{writing-mode:sideways-rl; justify-content:center; font-size:.66rem}
+  body.mode-landscape #panelShoot .btnrow{grid-area:buttons; margin-top:8px; gap:6px; flex-wrap:nowrap}
+  body.mode-landscape #panelShoot .btnrow>*{writing-mode:sideways-rl; min-height:130px; flex:1 1 0; padding:8px 6px}
+  body.mode-landscape #panelShoot #shootNote{display:none}
 }
-
-/* ---- 横向き前提レイアウト（2026-12-31） ----
-   横撮りはスマホを横向きに持つ前提。横向き時は枠・写真を左に大きく、
-   操作は右列へ。縦持ち時は従来レイアウトのまま */
-@media (orientation:landscape) and (max-height:600px){
-  .wrap{max-width:none; padding:8px 10px 12px}
-  .topbar{margin-bottom:6px}
-  .step{padding:5px 2px; font-size:.76rem}
-  .panel{padding:10px}
-  #panelShoot:not([hidden]){display:grid; grid-template-columns:minmax(0,1fr) 216px;
-    grid-template-areas:"view title" "view controls" "view buttons" "view note";
-    grid-template-rows:auto auto 1fr auto; column-gap:12px; align-items:start}
-  #panelShoot h2{grid-area:title; font-size:.95rem; margin:0 0 6px}
-  #panelShoot .viewport{grid-area:view; width:min(100%,calc((100dvh - 96px) * 4 / 3)); margin:0 auto}
-  #panelShoot .viewport.portrait{width:min(100%,calc((100dvh - 96px) * 3 / 4))}
-  #panelShoot .cam-controls{grid-area:controls; flex-direction:column; margin-top:0; gap:8px}
-  #panelShoot .level-col{flex:none; min-width:0}
-  #panelShoot .level{min-height:64px}
-  #panelShoot .btnrow{grid-area:buttons; flex-direction:column; margin-top:8px}
-  #panelShoot .btnrow>*{flex:none; width:100%}
-  #panelShoot #shootNote{grid-area:note; font-size:.78rem; margin:6px 0 0}
-  #panelEdit:not([hidden]){display:grid; grid-template-columns:minmax(0,1fr) 232px;
-    grid-template-areas:"stage title" "stage status" "stage chips" "stage btns1" "stage btns2" "stage note";
-    grid-template-rows:auto auto auto auto auto 1fr; column-gap:12px; align-items:start}
-  #panelEdit h2{grid-area:title; font-size:.95rem; margin:0 0 6px}
-  #panelEdit .stage{grid-area:stage}
-  #panelEdit .status{grid-area:status; margin-top:0; font-size:.84rem}
-  #panelEdit .chips{grid-area:chips; margin:8px 0 0}
-  #panelEdit .btnrow{flex-direction:column; margin-top:8px}
-  #panelEdit .btnrow>*{flex:none; width:100%}
-  #panelEdit .btns1{grid-area:btns1}
-  #panelEdit .btns2{grid-area:btns2}
-  #panelEdit .note{grid-area:note; font-size:.78rem}
-  #panelMask:not([hidden]){display:grid; grid-template-columns:minmax(0,1fr) 252px;
-    grid-template-areas:"prev title" "prev controls" "prev note" "prev btns1" "prev btns2";
-    grid-template-rows:auto auto auto auto 1fr; column-gap:12px; align-items:start}
-  #panelMask h2{grid-area:title; font-size:.95rem; margin:0 0 6px}
-  #panelMask .preview{grid-area:prev; max-height:calc(100dvh - 96px); object-fit:contain; margin:0 auto; width:auto; max-width:100%}
-  #panelMask .controls{grid-area:controls; margin-top:0}
-  #panelMask .note{grid-area:note; font-size:.78rem}
-  #panelMask .btnrow{flex-direction:column; margin-top:8px}
-  #panelMask .btnrow>*{flex:none; width:100%}
-  #panelMask .btns1{grid-area:btns1}
-  #panelMask .btns2{grid-area:btns2}
-}
-
 </style>
 </head>
 <body>
@@ -275,7 +235,7 @@ dialog figcaption b{color:var(--ink)}
 
   <!-- STEP 1 -->
   <section class="panel" id="panelShoot">
-    <h2>クルマを撮る <span class="note">v12-31b</span></h2>
+    <h2>クルマを撮る <span class="note">v12-31e</span></h2>
     <div class="viewport portrait" id="viewport">
       <video id="video" playsinline muted></video>
       <div class="thirds" aria-hidden="true"></div>
@@ -380,7 +340,7 @@ dialog figcaption b{color:var(--ink)}
     <li><b>大きく写す：</b>画面の8割くらいまでクルマを入れるのが目安です。ただし端が切れないよう、周りに少し余白を残してください。</li>
     <li><b>三分割線：</b>撮影枠の白い格子は三分割の基準線です。クルマや地平線を線や交点に寄せると構図が安定します。基準線は画面表示だけで、保存される写真には写りません。</li>
     <li><b>水平に保つ：</b>撮影ボタンの右の水準器は左右と上下の両方の傾きを表示します。泡が中央の丸に入って緑になれば、左右・上下とも水平です。水準器そのものをタップするとON/OFFが切り替わります（「タップでセンサーON」と出ている時は、タップで許可してONになります）。三分割線の横線と地面が平行かも目安になります。</li>
-    <li><b>横撮り・縦撮り：</b>「横撮り」「縦撮り」ボタンで選びます（最初は縦撮り）。保存される写真も選んだ向き（横4:3／縦3:4）になります。横撮りを選ぶと、枠の大きさはそのままでボタンや文字が横向きに変わるので、スマホを横に持って撮れます（端末の自動回転は不要です）。自撮り（インカメラ）は縦撮り・横撮りのどちらでも使えます。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図です。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。</li>
+    <li><b>横撮り・縦撮り：</b>「横撮り」「縦撮り」ボタンで選びます（最初は縦撮り）。保存される写真も選んだ向き（横4:3／縦3:4）になります。横撮りを選んでも撮影画面は縦撮りのままで、ボタンや文字だけが横向きに変わるので、スマホを横に持って撮れます（端末の自動回転は不要です）。保存される写真は横4:3になります。自撮り（インカメラ）は縦撮り・横撮りのどちらでも使えます。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図です。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。</li>
     <li><b>自撮り：</b>「自撮り（インカメラ）」をONにするとインカメラに切り替わり、クルマと一緒に撮れます。保存は見た目通りの鏡像です。</li>
     <li><b>光に注意：</b>強い逆光や、プレートが影に入る位置は避けると、後の検出が当たりやすくなります。</li>
   </ul>
@@ -565,6 +525,11 @@ function onOrientation(e){
   var travelY=Math.max(0,level.clientHeight/2-22);
   var px=(Math.max(-30,Math.min(30,roll))/30)*travelX;
   var py=-(Math.max(-20,Math.min(20,pitch))/20)*travelY;     // レンズが上向きで泡も上へ
+  if(document.body.classList.contains("mode-landscape")){
+    // 横撮り（スマホを横に持つ）では泡の軸を入れ替える
+    px=(Math.max(-20,Math.min(20,pitch))/20)*travelX;
+    py=(Math.max(-30,Math.min(30,roll))/30)*travelY;
+  }
   $("levelBubble").style.transform=
     "translate(calc(-50% + "+px.toFixed(1)+"px),calc(-50% + "+py.toFixed(1)+"px))";
   var ok=Math.abs(roll)<2&&Math.abs(pitch)<2;
