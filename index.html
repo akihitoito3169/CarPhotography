@@ -68,6 +68,10 @@ p.note{color:var(--sub); font-size:.88rem; line-height:1.6; margin:8px 0}
 .viewport.live video{display:block}
 .focus-ring{position:absolute; width:72px; height:72px; margin:-36px 0 0 -36px; border:2px solid #f7c948;
   border-radius:10px; pointer-events:none; z-index:3}
+.cap-badge{position:absolute; left:10px; top:10px; background:rgba(10,14,20,.72); color:#fff;
+  font-size:.68rem; font-weight:700; padding:4px 9px; border-radius:999px; pointer-events:none; z-index:3}
+.bright-range{position:absolute; right:6px; top:50%; width:150px; transform:rotate(-90deg) translateX(50%);
+  transform-origin:right center; accent-color:#f7c948; z-index:4}
 .zoom-badge{position:absolute; right:10px; bottom:10px; background:rgba(10,14,20,.72); color:#fff;
   font-size:.8rem; font-weight:800; padding:4px 10px; border-radius:999px; pointer-events:none; z-index:3}
 /* 三分割の基準線だけを重ねる（参考アングルの外形枠はなし）。保存写真には写らない */
@@ -192,7 +196,7 @@ dialog figcaption b{color:var(--ink)}
 .maskinfo .mi-warn{font-size:28px; font-weight:600; fill:#f2e7c9}
 .maskinfo .mi-fallback{font-size:29px; font-weight:800; fill:#f7c948}
 @media (max-width:520px){ .ctrl label{flex-basis:96px} }
-/* ---- 横撮りモード（2026-12-31 v12-31f） ----
+/* ---- 横撮りモード（2026-12-31 v12-31g） ----
    端末の自動回転に頼らない。撮影枠は縦撮りとまったく同じ大きさのまま、
    見出し・注記を畳み、操作は枠の下の1段にまとめて1画面に収める。
    ボタン・文字は横書きを90度回し、スマホを横に持って読める形にする */
@@ -239,12 +243,14 @@ dialog figcaption b{color:var(--ink)}
 
   <!-- STEP 1 -->
   <section class="panel" id="panelShoot">
-    <h2>クルマを撮る <span class="note">v12-31f</span></h2>
+    <h2>クルマを撮る <span class="note">v12-31g</span></h2>
     <div class="viewport portrait" id="viewport">
       <video id="video" playsinline muted></video>
       <div class="thirds" aria-hidden="true"></div>
       <div class="focus-ring" id="focusRing" hidden></div>
       <div class="zoom-badge" id="zoomBadge" hidden></div>
+      <div class="cap-badge" id="capBadge" hidden></div>
+      <input type="range" id="brightRange" class="bright-range" hidden aria-label="明るさ">
     </div>
     <div class="cam-controls">
       <div class="cam-btns" id="camChips" role="group" aria-label="撮影の向きとカメラ">
@@ -346,7 +352,7 @@ dialog figcaption b{color:var(--ink)}
     <li><b>大きく写す：</b>画面の8割くらいまでクルマを入れるのが目安です。ただし端が切れないよう、周りに少し余白を残してください。</li>
     <li><b>三分割線：</b>撮影枠の白い格子は三分割の基準線です。クルマや地平線を線や交点に寄せると構図が安定します。基準線は画面表示だけで、保存される写真には写りません。</li>
     <li><b>水平に保つ：</b>撮影ボタンの右の水準器は左右と上下の両方の傾きを表示します。泡が中央の丸に入って緑になれば、左右・上下とも水平です。水準器そのものをタップするとON/OFFが切り替わります（「タップでセンサーON」と出ている時は、タップで許可してONになります）。三分割線の横線と地面が平行かも目安になります。</li>
-    <li><b>横撮り・縦撮り：</b>「横撮り」「縦撮り」ボタンで選びます（最初は縦撮り）。保存される写真も選んだ向き（横4:3／縦3:4）になります。横撮りを選んでも撮影画面は縦撮りのままで、ボタンや文字だけが横向きに変わるので、スマホを横に持って撮れます（端末の自動回転は不要です）。保存される写真は横4:3になります。自撮り（インカメラ）は縦撮り・横撮りのどちらでも使えます。撮影画面はピンチでズーム、タップでその場所にピントを合わせられます（対応している端末のみ。ダブルタップでズームを戻します）。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図です。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。</li>
+    <li><b>横撮り・縦撮り：</b>「横撮り」「縦撮り」ボタンで選びます（最初は縦撮り）。保存される写真も選んだ向き（横4:3／縦3:4）になります。横撮りを選んでも撮影画面は縦撮りのままで、ボタンや文字だけが横向きに変わるので、スマホを横に持って撮れます（端末の自動回転は不要です）。保存される写真は横4:3になります。自撮り（インカメラ）は縦撮り・横撮りのどちらでも使えます。撮影画面はピンチでズーム、タップでその場所にピントと明るさを合わせられます。明るさスライダーが出る端末では右端のスライダーで明るさも調整できます（いずれも対応している端末のみ。ダブルタップでズームを戻します）。画面左上に、この端末で使える機能が出ます。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図です。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。</li>
     <li><b>自撮り：</b>「自撮り（インカメラ）」をONにするとインカメラに切り替わり、クルマと一緒に撮れます。保存は見た目通りの鏡像です。</li>
     <li><b>光に注意：</b>強い逆光や、プレートが影に入る位置は避けると、後の検出が当たりやすくなります。</li>
   </ul>
@@ -651,6 +657,21 @@ function setupCameraControls(){
   camTrack=stream?stream.getVideoTracks()[0]:null;
   camCaps=(camTrack&&camTrack.getCapabilities)?camTrack.getCapabilities():null;
   zoomVal=1; updateZoomBadge();
+  var cb=$("capBadge"), parts=[];
+  if(camCaps){
+    if(camCaps.zoom) parts.push("ズーム");
+    if(camCaps.focusMode) parts.push("ピント");
+    if(camCaps.pointsOfInterest) parts.push("タップ位置");
+    if(camCaps.exposureMode||camCaps.exposureCompensation) parts.push("明るさ");
+  }
+  cb.hidden=!parts.length;
+  cb.textContent=parts.length?("対応: "+parts.join("・")):"";
+  var br=$("brightRange");
+  if(camCaps&&camCaps.exposureCompensation){
+    br.hidden=false;
+    br.min=camCaps.exposureCompensation.min; br.max=camCaps.exposureCompensation.max;
+    br.step=camCaps.exposureCompensation.step||0.1; br.value=0;
+  }else br.hidden=true;
   if(camCaps&&camCaps.focusMode&&camCaps.focusMode.indexOf("continuous")>=0){
     camTrack.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(function(){});
   }
@@ -666,19 +687,44 @@ function applyZoom(z){
   camTrack.applyConstraints({advanced:[{zoom:zoomVal}]}).catch(function(){});
   updateZoomBadge();
 }
+function tryConstraints(list){
+  var chain=Promise.resolve();
+  list.forEach(function(adv){
+    chain=chain.then(function(){
+      return camTrack.applyConstraints({advanced:[adv]}).catch(function(){});
+    });
+  });
+  return chain;
+}
 function tapFocus(x,y,px,py){
   var ring=$("focusRing");
   ring.hidden=false; ring.style.left=px+"px"; ring.style.top=py+"px";
   setTimeout(function(){ ring.hidden=true; },900);
   if(!camTrack||!camCaps) return;
-  var adv={};
-  if(camCaps.pointsOfInterest) adv.pointsOfInterest=[{x:x,y:y}];
+  var list=[];
+  if(camCaps.pointsOfInterest) list.push({pointsOfInterest:[{x:x,y:y}]});
   if(camCaps.focusMode){
-    if(camCaps.focusMode.indexOf("single-shot")>=0) adv.focusMode="single-shot";
-    else if(camCaps.focusMode.indexOf("continuous")>=0) adv.focusMode="continuous";
+    if(camCaps.focusMode.indexOf("single-shot")>=0) list.push({focusMode:"single-shot"});
+    else if(camCaps.focusMode.indexOf("manual")>=0) list.push({focusMode:"manual"});
+    else if(camCaps.focusMode.indexOf("continuous")>=0) list.push({focusMode:"continuous"});
   }
-  if(Object.keys(adv).length) camTrack.applyConstraints({advanced:[adv]}).catch(function(){});
+  if(camCaps.exposureMode&&camCaps.exposureMode.indexOf("continuous")>=0)
+    list.push({exposureMode:"continuous"});
+  if(camCaps.pointsOfInterest&&camCaps.exposureMode)
+    list.push({pointsOfInterest:[{x:x,y:y}],exposureMode:"continuous"});
+  tryConstraints(list).then(function(){
+    if(camCaps.focusMode&&camCaps.focusMode.indexOf("continuous")>=0){
+      setTimeout(function(){
+        if(camTrack) camTrack.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(function(){});
+      },2500);
+    }
+  });
 }
+$("brightRange").addEventListener("input",function(e){
+  if(!camTrack||!camCaps||!camCaps.exposureCompensation) return;
+  var v=parseFloat(e.target.value);
+  tryConstraints([{exposureMode:"continuous"},{exposureCompensation:v}]);
+});
 (function(){
   var vp=$("viewport"), pointers={}, pinchDist=0, pinchZoom=1, downAt=0, downPos=null;
   vp.addEventListener("pointerdown",function(e){
