@@ -188,6 +188,51 @@ dialog figcaption b{color:var(--ink)}
 .maskinfo .mi-warn{font-size:28px; font-weight:600; fill:#f2e7c9}
 .maskinfo .mi-fallback{font-size:29px; font-weight:800; fill:#f7c948}
 @media (max-width:520px){ .ctrl label{flex-basis:96px} }
+/* ---- 横向き前提レイアウト（2026-12-31） ----
+   横撮りはスマホを横向きに持つ前提。横向き時は枠・写真を左に大きく、
+   操作は右列へ。縦持ち時は従来レイアウトのまま */
+@media (orientation:landscape) and (max-height:600px){
+  .wrap{max-width:none; padding:8px 10px 12px}
+  .topbar{margin-bottom:6px}
+  .step{padding:5px 2px; font-size:.76rem}
+  .panel{padding:10px}
+  #panelShoot:not([hidden]){display:grid; grid-template-columns:minmax(0,1fr) 216px;
+    grid-template-areas:"view title" "view controls" "view buttons" "view note";
+    grid-template-rows:auto auto 1fr auto; column-gap:12px; align-items:start}
+  #panelShoot h2{grid-area:title; font-size:.95rem; margin:0 0 6px}
+  #panelShoot .viewport{grid-area:view; width:min(100%,calc((100dvh - 96px) * 4 / 3)); margin:0 auto}
+  #panelShoot .viewport.portrait{width:min(100%,calc((100dvh - 96px) * 3 / 4))}
+  #panelShoot .cam-controls{grid-area:controls; flex-direction:column; margin-top:0; gap:8px}
+  #panelShoot .level-col{flex:none; min-width:0}
+  #panelShoot .level{min-height:64px}
+  #panelShoot .btnrow{grid-area:buttons; flex-direction:column; margin-top:8px}
+  #panelShoot .btnrow>*{flex:none; width:100%}
+  #panelShoot #shootNote{grid-area:note; font-size:.78rem; margin:6px 0 0}
+  #panelEdit:not([hidden]){display:grid; grid-template-columns:minmax(0,1fr) 232px;
+    grid-template-areas:"stage title" "stage status" "stage chips" "stage btns1" "stage btns2" "stage note";
+    grid-template-rows:auto auto auto auto auto 1fr; column-gap:12px; align-items:start}
+  #panelEdit h2{grid-area:title; font-size:.95rem; margin:0 0 6px}
+  #panelEdit .stage{grid-area:stage}
+  #panelEdit .status{grid-area:status; margin-top:0; font-size:.84rem}
+  #panelEdit .chips{grid-area:chips; margin:8px 0 0}
+  #panelEdit .btnrow{flex-direction:column; margin-top:8px}
+  #panelEdit .btnrow>*{flex:none; width:100%}
+  #panelEdit .btns1{grid-area:btns1}
+  #panelEdit .btns2{grid-area:btns2}
+  #panelEdit .note{grid-area:note; font-size:.78rem}
+  #panelMask:not([hidden]){display:grid; grid-template-columns:minmax(0,1fr) 252px;
+    grid-template-areas:"prev title" "prev controls" "prev note" "prev btns1" "prev btns2";
+    grid-template-rows:auto auto auto auto 1fr; column-gap:12px; align-items:start}
+  #panelMask h2{grid-area:title; font-size:.95rem; margin:0 0 6px}
+  #panelMask .preview{grid-area:prev; max-height:calc(100dvh - 96px); object-fit:contain; margin:0 auto; width:auto; max-width:100%}
+  #panelMask .controls{grid-area:controls; margin-top:0}
+  #panelMask .note{grid-area:note; font-size:.78rem}
+  #panelMask .btnrow{flex-direction:column; margin-top:8px}
+  #panelMask .btnrow>*{flex:none; width:100%}
+  #panelMask .btns1{grid-area:btns1}
+  #panelMask .btns2{grid-area:btns2}
+}
+
 </style>
 </head>
 <body>
@@ -208,7 +253,7 @@ dialog figcaption b{color:var(--ink)}
 
   <!-- STEP 1 -->
   <section class="panel" id="panelShoot">
-    <h2>クルマを撮る <span class="note">v12-29c</span></h2>
+    <h2>クルマを撮る <span class="note">v12-31a</span></h2>
     <div class="viewport" id="viewport">
       <video id="video" playsinline muted></video>
       <div class="thirds" aria-hidden="true"></div>
@@ -253,13 +298,13 @@ dialog figcaption b{color:var(--ink)}
     </div>
     <div class="status" id="detectStatus"></div>
     <div class="chips" id="candChips"></div>
-    <div class="btnrow">
+    <div class="btnrow btns1">
       <button id="redetectBtn" type="button">自動検出をやり直す</button>
       <button id="lassoBtn" type="button">囲んで検出</button>
       <button id="addPlateBtn" type="button">プレートを追加</button>
       <button id="delPlateBtn" type="button">選択中を削除</button>
     </div>
-    <div class="btnrow">
+    <div class="btnrow btns2">
       <button id="backShootBtn" type="button">撮り直す</button>
       <button class="primary" id="toMaskBtn" type="button">この四隅で番号を消す →</button>
     </div>
@@ -289,12 +334,12 @@ dialog figcaption b{color:var(--ink)}
       </div>
     </div>
     <p class="note" id="maskNote">色はプレート周りのボディ色から自動で拾い、明度を落とした近似色で塗っています（白ボディなら薄いグレー、青ボディなら紺色）。プレートがあることは分かりますが、番号は読めません。色が合わない時は、スポイトでボディの近い所をタップしてください。</p>
-    <div class="btnrow">
+    <div class="btnrow btns1">
       <button id="backEditBtn" type="button">四隅を直す</button>
       <button class="primary" id="saveBtn" type="button">JPEGで保存</button>
       <button class="primary" id="shareBtn" type="button">共有する</button>
     </div>
-    <div class="btnrow">
+    <div class="btnrow btns2">
       <button id="restartBtn" type="button">別のクルマを撮る</button>
     </div>
   </section>
@@ -313,7 +358,7 @@ dialog figcaption b{color:var(--ink)}
     <li><b>大きく写す：</b>画面の8割くらいまでクルマを入れるのが目安です。ただし端が切れないよう、周りに少し余白を残してください。</li>
     <li><b>三分割線：</b>撮影枠の白い格子は三分割の基準線です。クルマや地平線を線や交点に寄せると構図が安定します。基準線は画面表示だけで、保存される写真には写りません。</li>
     <li><b>水平に保つ：</b>撮影ボタンの右の水準器は左右と上下の両方の傾きを表示します。泡が中央の丸に入って緑になれば、左右・上下とも水平です。水準器そのものをタップするとON/OFFが切り替わります（「タップでセンサーON」と出ている時は、タップで許可してONになります）。三分割線の横線と地面が平行かも目安になります。</li>
-    <li><b>横撮り・縦撮り：</b>「横撮り」「縦撮り」ボタンで選びます（最初は横撮り）。保存される写真も選んだ向き（横4:3／縦3:4）になります。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図です。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。</li>
+    <li><b>横撮り・縦撮り：</b>「横撮り」「縦撮り」ボタンで選びます（最初は横撮り）。保存される写真も選んだ向き（横4:3／縦3:4）になります。横撮りはスマホを横向きに持って撮る前提で、横向きにすると枠が大きく、ボタンは右側に並びます。横撮りは車体の横の流れを見せる構図、縦撮りは空（上）・クルマ（中〜下）・路面（下）の縦の層で作る構図です。縦では低く構えてフロントやリアを手前に大きく置き、車体を奥へ斜めに逃がすと遠近が出ます。</li>
     <li><b>自撮り：</b>「自撮り（インカメラ）」をONにするとインカメラに切り替わり、クルマと一緒に撮れます。保存は見た目通りの鏡像です。</li>
     <li><b>光に注意：</b>強い逆光や、プレートが影に入る位置は避けると、後の検出が当たりやすくなります。</li>
   </ul>
@@ -865,7 +910,9 @@ $("backEditBtn").onclick=function(){ showStep(2); layoutStage(); };
 function layoutStage(){
   if(!srcCanvas) return;
   var stage=$("stage"), ratio=srcCanvas.width/srcCanvas.height;
-  var maxW=stage.parentElement.clientWidth-28, maxH=Math.round(window.innerHeight*0.58);
+  var landscape=window.innerWidth>window.innerHeight&&window.innerHeight<=600;
+  var maxW=landscape?window.innerWidth-232-52:stage.parentElement.clientWidth-28;
+  var maxH=landscape?window.innerHeight-96:Math.round(window.innerHeight*0.58);
   var w=Math.min(maxW,Math.round(maxH*ratio));
   stage.style.width=w+"px"; stage.style.height=Math.round(w/ratio)+"px";
   var ec=$("editCanvas"); ec.width=srcCanvas.width; ec.height=srcCanvas.height;
